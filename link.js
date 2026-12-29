@@ -28,8 +28,7 @@ const Link = {
     location.href = 'https://openrouter.ai/auth?' + new URLSearchParams({ callback_url: location.origin + location.pathname, code_challenge: c, code_challenge_method: 'S256', state });
   },
   page() {
-    return `<div class="day"><div><h2>دستیار</h2><p>برنامه و هدف‌هات رو می‌بینه و باهات حرف می‌زنه. هنوز وصل نیست.</p></div></div>
-    <section class="sheet join"><h3>وصل کردن دستیار رایگان</h3>
+    return `    <section class="sheet join"><h3>وصل کردن دستیار رایگان</h3>
       <ol><li>دکمه‌ی پایین رو بزن. صفحه‌ی اپن‌روتر باز می‌شه.</li><li>اون‌جا حساب بساز یا وارد شو و اجازه بده.</li><li>خودش برمی‌گرده همین‌جا و دستیار روشن می‌شه.</li></ol>
       <p>پولی در کار نیست و لازم نیست کارت یا اعتبار اضافه کنی. سقفش روزی حدود ۵۰ درخواسته.</p>
       <p>هر بار که سؤال می‌پرسی، برنامه، هدف‌ها، ایده‌ها و نتیجه‌هات همراه سؤال فرستاده می‌شه. کلید ورودت فقط توی همین مرورگر می‌مونه.</p>
@@ -63,7 +62,7 @@ const Link = {
     let all = '';
     for (let round = 0; round < 3; round++) {
       const { key, model, zdr } = this.me; let r;
-      try { r = await fetch(API + '/chat/completions', { method: 'POST', signal, headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, messages: msgs, tools: tl, stream: true, max_tokens: 4000, reasoning: { effort: 'low' }, ...(zdr && { provider: { zdr: true } }) }) }); }
+      try { r = await fetch(API + '/chat/completions', { method: 'POST', signal, headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, messages: msgs, ...(tl.length && { tools: tl }), stream: true, max_tokens: 4000, reasoning: { effort: 'low' }, ...(zdr && { provider: { zdr: true } }) }) }); }
       catch (e) { throw signal?.aborted ? e : this.fail(0); }
       if (!r.ok) { let m = ''; try { m = JSON.stringify(await r.json()); } catch { } throw this.fail(r.status, m); }
       let text = '', buf = '', calls = [];

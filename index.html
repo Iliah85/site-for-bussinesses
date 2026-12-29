@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>همو استودیو</title>
-<meta name="claude:search" content="پلنر کار همو استودیو: برنامه‌ی امروز، هفته با سهم‌بندی ۶۰/۳۰/۱۰، هدف‌های کاری، مسیر یک‌ساله و دستیار کلود. Weekly work planner, goals and time tracker.">
-<meta name="description" content="پلنر کار استودیو: امروز، هفته، هدف‌ها و مسیر یک‌ساله">
-<meta name="theme-color" content="#3a45d6">
+<meta name="claude:search" content="پلنر کار همو استودیو: هدف‌ها، قدم‌ها با تایمر، هفته با سهم‌بندی ۶۰/۳۰/۱۰، ایده‌ها و دستیار. Weekly work planner, goals and time tracker.">
+<meta name="description" content="پلنر کار استودیو: هدف‌ها، هفته، ایده‌ها و دستیار">
+<meta name="theme-color" content="#e9e9fb">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/h-192.png">
@@ -17,16 +17,16 @@
 <div class="app">
 <header class="mast">
   <h1>همو استودیو</h1>
-  <form id="capture" data-f="idea" hidden><input id="idea" name="t" maxlength="1000" autocomplete="off" enterkeyhint="done" aria-label="ایده‌ی تازه" placeholder="ایده‌ای اومد؟ بنویسش و برگرد سر کارت"><button class="btn pri">ثبت ایده</button></form>
+  <nav aria-label="بخش‌ها" id="nav"></nav>
   <div class="tools" id="tools"></div>
 </header>
 <main id="main" tabindex="-1"></main>
-<nav aria-label="بخش‌ها" id="nav"></nav>
 </div>
 <dialog id="dlg" aria-labelledby="dlgT"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="file" accept="application/json,.json" hidden>
 <script src="path.js"></script>
+<script src="board.js"></script>
 <script src="workers.js"></script>
 <script src="cloud.js"></script>
 <script src="link.js"></script>

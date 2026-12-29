@@ -71,11 +71,11 @@ const Chat = {
   quick: ['منو بیار سر خط: چی تموم شده، چی مونده، الان چی؟', 'ایده‌هام رو مرور کن؛ کدوم بمونه، کدوم بره؟', 'امروز از چی شروع کنم؟', 'این هفته واقعاً چی ساختم؟', 'کجا دارم از زیر کار در می‌رم؟'],
   page() {
     if (!Cloud.ask) return Cloud.on ? `<p class="wait">دستیار فقط وقتی پلنر رو از داخل کلود باز کنی کار می‌کنه.</p>` : Link.page();
-    return `<div class="day"><div><h2>دستیار</h2><p>برنامه، ساعت‌ها، مسیر و هدف‌هات رو می‌بینه. هیچ‌چیز رو بدون تأیید تو عوض نمی‌کنه.</p></div><span class="acts">${Link.me ? '<button type="button" class="btn" data-a="link">تنظیم دستیار</button>' : ''}${S.chat.length ? '<button type="button" class="btn" data-a="chatclear">گفتگوی تازه</button>' : ''}</span></div>
+    return `<div class="chatp"><div class="acts">${Link.me ? '<button type="button" class="btn" data-a="link">تنظیم دستیار</button>' : ''}${S.chat.length ? '<button type="button" class="btn" data-a="chatclear">گفتگوی تازه</button>' : ''}</div>
     <section class="sheet"><div class="talk" id="talk">${S.chat.map(m => this.bubble(m.r, m.t)).join('')}${this.busy ? `<div class="msg assistant" id="live">${this.html(this.live) || 'دارم برنامه‌ت رو نگاه می‌کنم…'}</div>` : ''}${this.plan ? this.card() : ''}</div>
       ${this.err ? `<p class="err" role="alert">${esc(this.err)}</p>` : ''}
       ${this.busy ? '' : `<div class="seg3">${this.quick.map((q, i) => `<button type="button" class="btn" data-a="ask" data-i="${i}">${q}</button>`).join('')}</div>`}
-      <form class="say" data-f="chat"><textarea id="say" name="t" rows="1" maxlength="4000" aria-label="پیام به دستیار" placeholder="هر چی می‌خوای بپرس"></textarea>${this.busy ? '<button type="button" class="btn" data-a="chatstop">بسه</button>' : '<button class="btn pri">بفرست</button>'}</form></section>`;
+      <form class="say" data-f="chat"><textarea id="say" name="t" rows="1" maxlength="4000" aria-label="پیام به دستیار" placeholder="هر چی می‌خوای بپرس"></textarea>${this.busy ? '<button type="button" class="btn" data-a="chatstop">بسه</button>' : '<button class="btn pri">بفرست</button>'}</form></section></div>`;
   },
   bubble(r, t) { return `<div class="msg ${r}">${this.html(t)}</div>`; },
   html(t) {
@@ -86,11 +86,12 @@ const Chat = {
     const blk = b => ({ id: b.done ? undefined : b.id, date: b.d, day: DAYS[dow(b.d)], start: hm(b.s), minutes: b.m, route: b.route, title: b.title, done: b.done || undefined, worked_minutes: Math.round(worked(b)) || undefined });
     return JSON.stringify({
       now: `${today()} ${hm(nowMin())}`, today: `${DAYS[dow(today())]} ${jy(today())}`, week_starts_saturday: w, weekly_hour_levels: { floor: 14, average: 28, good: 35 },
-      hours_by_week: [-21, -14, -7, 0].map(n => ({ week: add(w, n), hours: hours(add(w, n)), built: S.built[add(w, n)] || null })),
+      hours_by_week: [-21, -14, -7, 0].map(n => ({ week: add(w, n), hours: hours(add(w, n)) })),
       work_hours_per_day: S.days.map((d, i) => ({ day: DAYS[i], hours: d.h, start: d.s })), routes: S.routes.map(r => ({ id: r.id, name: r.name, mode: r.mode, share_percent: r.share, done_by: r.who || undefined, hours_this_week: +(inWeek(w).filter(b => b.route === r.id).reduce((a, b) => a + worked(b), 0) / 60).toFixed(1) })),
       path: { starts: PATH.start, percent: total(), phases: PATH.phases.map(p => ({ title: p.title, latest_end: p.to, steps: p.steps.map(s => ({ step: s.t, done: S.steps[s.id] || false })) })) },
       projects: S.projects.map(p => ({ id: p.id, route: p.route, title: p.title, status: p.status, deadline: p.due || null, note: p.note || undefined, last_touched: p.touched, tasks: p.tasks.map(t => ({ t: t.t, done: t.done, date: t.at })) })),
-      parked_ideas: S.ideas.filter(x => x.s === 'wait').map(x => ({ idea: x.t, added: x.at })), dropped_ideas: S.ideas.filter(x => x.s === 'drop').slice(-20).map(x => x.t),
+      parked_ideas: S.ideas.filter(x => x.s === 'wait').map(x => ({ idea: x.t, note: x.n || undefined, added: x.at })), dropped_ideas: S.ideas.filter(x => x.s === 'drop').slice(-20).map(x => x.t),
+      step_notes: Object.entries(S.cards).filter(([, c]) => c.note).slice(-30).map(([k, c]) => ({ step: item(k)?.title, note: c.note.slice(0, 500) })),
       results: S.results.slice(-40).map(x => ({ what: x.t, conclusion: x.r || null, date: x.at })),
       blocks: [...inWeek(w), ...inWeek(add(w, 7))].sort((a, b) => a.d.localeCompare(b.d) || a.s - b.s).map(blk)
     });
