@@ -436,7 +436,7 @@ function starter(x) {
   list.forEach((n, i) => {
     const { was = [], takes = [], drops = [], mark, rest = 0 } = raw[i], o = P(n.id) || S.projects.find(p => p.title.trim() === n.title.trim() || was.includes(p.title.trim()));
     if (!o) { S.projects.push(n); fresh1++; return; }
-    if (!was.includes(o.title.trim()) || o.status === 'done' || o.tasks.some(t => t.id === mark)) return;
+    if ((o.id !== n.id && !was.includes(o.title.trim())) || o.status === 'done' || o.tasks.some(t => t.id === mark)) return;
     const from = takes.map(P).filter(p => p && p !== o && p.status !== 'done'), old = [o, ...from].flatMap(p => p.tasks.map(t => ({ p: p.id, t }))).filter(({ t }) => t.done || !drops.includes(t.id));
     o.tasks = n.tasks.map(t => { const k = old.findIndex(q => q.t.id === t.id || q.t.t === t.t); if (k < 0) return t; const q = old.splice(k, 1)[0]; map[`t:${n.id}:${t.id}`] = `t:${o.id}:${q.t.id}`; map[`t:${q.p}:${q.t.id}`] = `t:${o.id}:${q.t.id}`; if (t.slot && !q.t.t.startsWith(t.t)) return { ...q.t, ...(t.part && { part: t.part }) }; return { ...t, id: q.t.id, done: q.t.done, ...(q.t.at && { at: q.t.at }) }; });
     for (const q of old) { o.tasks.push({ ...q.t, part: rest }); map[`t:${q.p}:${q.t.id}`] = `t:${o.id}:${q.t.id}`; }
