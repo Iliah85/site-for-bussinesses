@@ -79,7 +79,7 @@ function save() {
 }
 const R = id => S.routes.find(r => r.id === id) || S.routes[0], B = id => S.blocks.find(b => b.id === id), P = id => S.projects.find(p => p.id === id);
 const active = () => S.routes.filter(r => r.mode !== 'later' && r.share > 0);
-const col = id => `--c:var(--r${R(id).c})`;
+const col = id => `--c:var(--r${R(id).c});--t:var(--t${R(id).c})`;
 const onDay = d => S.blocks.filter(b => b.d === d).sort((a, b) => a.s - b.s);
 const spent = b => b.log + (S.run?.id === b.id ? (Date.now() - S.run.since) / 6e4 : 0);
 const worked = b => b.done ? (b.full ? b.m : b.log) : spent(b);
@@ -186,18 +186,32 @@ const VIEWS = { day: ['کابین', 'day'], week: ['هفته', 'week'], work: ['
 const sheet = (title, body, kind = '') => `<section class="sheet ${kind}"><h2>${title}</h2>${body}</section>`;
 const tag = id => `<span class="tag" style="${col(id)}">${esc(R(id).name)}</span>`;
 const pal = (list, cls = '') => { const s = list.reduce((a, x) => a + x[1], 0); return s ? `<div class="pal ${cls}">${list.filter(x => x[1] > 0).map(([id, v]) => `<div style="${col(id)};flex:${v}">${cls ? '' : fa(Math.round(v / s * 100)) + '٪'}</div>`).join('')}</div>` : ''; };
-/* The dial: today's blocks around the clock, the red hand is now, the middle is the time or the running timer. */
+/* The dial: a ring of lights for today's blocks around a knob. The dot on the knob is now, its face is the time or the running timer. */
 function dial(d, bs, run) {
   const c = S.days[dow(d)], s0 = toMin(c.s), list = bs.length ? bs : [{ s: s0, m: Math.max(240, c.h * 60) }];
-  const a = Math.floor(Math.min(...list.map(b => b.s)) / 60) * 60, z = Math.ceil(Math.max(...list.map(b => b.s + b.m)) / 60) * 60, n = nowMin();
-  const deg = m => -135 + (m - a) / (z - a) * 270, pt = (m, r) => { const t = (deg(m) - 90) * Math.PI / 180; return [160 + r * Math.cos(t), 160 + r * Math.sin(t)].map(x => +x.toFixed(1)); };
-  const arc = (x, y, r) => `M${pt(x, r)}A${r} ${r} 0 ${deg(y) - deg(x) > 180 ? 1 : 0} 1 ${pt(y, r)}`, gap = (z - a) / 180, step = z - a > 480 ? 120 : 60, tk = []; for (let m = a; m <= z; m += step) tk.push(m);
+  const a = Math.floor(Math.min(...list.map(b => b.s)) / 60) * 60, z = Math.ceil(Math.max(...list.map(b => b.s + b.m)) / 60) * 60, n = nowMin(), N = 60;
+  const deg = m => -135 + (m - a) / (z - a) * 270, pt = (g, r) => { const t = (g - 90) * Math.PI / 180; return [160 + r * Math.cos(t), 160 + r * Math.sin(t)].map(x => +x.toFixed(1)); };
+  const step = z - a > 480 ? 120 : 60, tk = []; for (let m = a; m <= z; m += step) tk.push(m);
   const left = bs.filter(b => !b.done).reduce((q, b) => q + Math.max(0, b.m - spent(b)), 0);
-  return `<div class="dial"><svg viewBox="0 0 320 320" aria-hidden="true"><path class="trk" d="${arc(a, z, 142)}"/>
-    ${bs.map(b => `<path class="arc ${b.done ? 'ok' : ''}" style="${col(b.route)}" d="${arc(b.s + gap, b.s + b.m - gap, 142)}"/>`).join('')}
-    ${tk.map(m => `<text x="${pt(m, 114)[0]}" y="${pt(m, 114)[1] + 5}">${fa(Math.floor(m / 60) % 24)}</text>`).join('')}
-    ${n >= a && n <= z ? `<line x1="${pt(n, 126)[0]}" y1="${pt(n, 126)[1]}" x2="${pt(n, 157)[0]}" y2="${pt(n, 157)[1]}"/>` : ''}</svg>
+  const led = i => { const g = -135 + 270 * i / N, m = a + (z - a) * i / N, b = bs.find(b => m >= b.s && m < b.s + b.m), [x, y] = pt(g, 148); return `<rect class="${b ? b.done ? 'ok' : 'on' : ''}" ${b ? `style="${col(b.route)}"` : ''} x="${x - 3}" y="${y - 8}" width="6" height="16" rx="3" transform="rotate(${g} ${x} ${y})"/>`; };
+  const dot = n >= a && n <= z ? pt(deg(n), 97.5) : null;
+  return `<div class="dial"><svg viewBox="0 0 320 300" aria-hidden="true"><defs><linearGradient id="kn" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#6a70c4"/><stop offset=".5" stop-color="#2a2e74"/><stop offset="1" stop-color="#171a4a"/></linearGradient><linearGradient id="kf" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#262a68"/><stop offset="1" stop-color="#363c8e"/></linearGradient></defs>
+    ${Array.from({ length: N + 1 }, (_, i) => led(i)).join('')}
+    ${tk.map(m => { const [x, y] = pt(deg(m), 122); return `<text x="${x}" y="${y + 5}">${fa(Math.floor(m / 60) % 24)}</text>`; }).join('')}
+    <circle class="kb" cx="160" cy="160" r="102" fill="url(#kn)"/><circle cx="160" cy="160" r="93" fill="url(#kf)"/>
+    ${dot ? `<circle class="halo" cx="${dot[0]}" cy="${dot[1]}" r="13"/><circle class="dot" cx="${dot[0]}" cy="${dot[1]}" r="6.5"/>` : ''}</svg>
     <div class="mid">${run ? `<div class="clock" id="clock">${clock(run)}</div><span>از ${dur(run.m)}</span>` : `<div class="clock">${fhm(n)}</div><span>${left ? `${dur(left)} مونده` : bs.length ? 'کاری نمونده' : 'بدون برنامه'}</span>`}</div></div>`;
+}
+/* Weekly hours as a row of lights, one for each hour, with the three levels marked. */
+function hoursBar(m) {
+  const h = m / 60, lv = LEVELS.filter(l => h >= l[0]).at(-1), nx = LEVELS.find(l => h < l[0]), word = h > 35 ? 'خیلی خوب' : lv ? lv[1] : 'زیر کف';
+  return `<p class="wh"><b>${hrs(m)}</b> ساعت<span>${nx ? `${hrs(nx[0] * 60 - m)} ساعت تا ${nx[1]}` : 'خیلی خوب'}</span></p>
+    <div class="leds" role="img" aria-label="${hrs(m)} ساعت از هفته، ${word}">${Array.from({ length: 42 }, (_, i) => `<i class="${h >= i + 1 ? 'on' : h > i ? 'half' : ''}"></i>`).join('')}${LEVELS.map(([v]) => `<em style="right:${v / 42 * 100}%">${fa(v)}</em>`).join('')}</div>`;
+}
+/* One fader per route: the cap is the planned share, the lit part is how much of that share is done this week. */
+function faders(w) {
+  const act = active(), top = Math.max(...act.map(r => r.share), 1) * 1.12, plan = S.days.reduce((a, d) => a + d.h, 0) * 60;
+  return `<div class="faders">${act.map(r => { const did = inWeek(w).filter(b => b.route === r.id).reduce((a, b) => a + worked(b), 0), v = r.share / top * 100, goal = plan * r.share / 100; return `<button type="button" class="fader" data-a="time" style="${col(r.id)};--v:${v}%;--d:${goal ? Math.min(100, did / goal * 100) * v / 100 : 0}%" aria-label="${esc(r.name)}، سهم ${fa(r.share)} درصد، ${hrs(did)} ساعت انجام‌شده. تنظیم وقت"><b>${fa(r.share)}٪</b><span class="slot"><i></i><u></u></span><span class="nm">${esc(r.name)}</span><small>${hrs(did)} ساعت</small></button>`; }).join('')}</div>`;
 }
 /* One line that says where things stand, so nothing has to be kept in mind. */
 function brief(nx) {
@@ -207,14 +221,6 @@ function brief(nx) {
 }
 const waiting = () => S.ideas.filter(x => x.s === 'wait').reverse(), results = () => [...S.results].sort((a, b) => b.at.localeCompare(a.at));
 const ago = d => { const n = diff(d, today()); return n < 1 ? 'امروز' : n < 2 ? 'دیروز' : n < 60 ? `${fa(n)} روز پیش` : jd(d); };
-const shareLine = w => `<p class="muted">${active().map(r => `${esc(r.name)} ${hrs(inWeek(w).filter(b => b.route === r.id).reduce((a, b) => a + worked(b), 0))}`).join('، ')} ساعت</p>`;
-function gauge(m) {
-  const h = m / 60, max = Math.max(42, h * 1.08), lv = LEVELS.filter(l => h >= l[0]).at(-1), nx = LEVELS.find(l => h < l[0]);
-  const word = h > 35 ? 'خیلی خوب' : lv ? lv[1] : 'زیر کف';
-  return `<div class="hours"><p><b class="big">${hrs(m)} ساعت</b> ${m ? `، ${word}` : ''}</p>
-    <div class="gauge" role="img" aria-label="${hrs(m)} ساعت از هفته، ${word}"><i style="width:${h / max * 100}%"></i>${LEVELS.map(([v, t]) => `<span style="right:${v / max * 100}%"><em>${fa(v)}<u> ${t}</u></em></span>`).join('')}</div>
-    <p class="muted">${nx ? `${hrs(nx[0] * 60 - m)} ساعت تا «${nx[1]}» مونده.` : 'از ۳۵ رد شدی. این هفته خیلی خوب کار کردی.'}</p></div>`;
-}
 function mixHint() {
   const p = curPhase(), now = Object.fromEntries(active().map(r => [r.id, r.share])), ids = Object.keys(p.mix);
   if (ids.some(i => !S.routes.some(r => r.id === i))) return '';
@@ -229,18 +235,20 @@ const PAGE = {
     const d = today(), w = wkOf(d), bs = onDay(d), run = S.run && B(S.run.id), nx = run || bs.find(b => !b.done && b.s + b.m > nowMin()) || bs.find(b => !b.done);
     const late = S.blocks.filter(b => !b.done && b.d < d && b.d >= add(d, -7) && b.id !== S.run?.id), before = d < PATH.start && !bs.length;
     const btn = (a, c, i, t, x = '') => `<button type="button" class="btn ${c}" data-a="${a}" ${x}>${i ? ic(i) : ''}${t}</button>`, id = nx && `data-id="${esc(nx.id)}"`;
-    const now = nx ? `${tag(nx.route)}<h3>${esc(nx.title)}</h3><p class="muted">${fhm(nx.s)} تا ${fhm(nx.s + nx.m)}، ${dur(nx.m)}</p><div class="acts">${run ? btn('finish', 'done', 'ok', 'تموم شد', id) + btn('pause', '', 'stop', 'فعلاً بس') : btn('start', 'pri', 'play', nx.log ? 'ادامه بده' : 'شروع کن', id) + btn('finish', '', 'ok', 'تموم شد', id)}</div>`
-      : before ? `<h3>مسیر ${DAYS[dow(PATH.start)]} شروع می‌شه</h3><p class="muted">هفته‌ی اولت از ${jd(PATH.start)} چیده شده.</p><div class="acts">${btn('arrange', 'pri', 'play', 'از همین امروز شروع کن', `data-w="${w}"`)}${btn('goweek', '', '', 'دیدن هفته‌ی اول', `data-w="${wkOf(PATH.start)}"`)}</div>`
-      : `<h3>${bs.length ? 'کار امروز تموم شد' : 'امروز خالیه'}</h3><p class="muted">${bs.length ? 'همه‌ی بلوک‌های امروز بسته شد. برو استراحت کن.' : 'اگه روز استراحتته، استراحت کن.'}</p><div class="acts">${btn('new', '', 'plus', 'بلوک اضافه', `data-d="${d}"`)}</div>`;
-    const id3 = waiting().slice(0, 3), rs = results().slice(0, 3), ask = dow(d) >= 5 && !S.built[w] && inWeek(w).some(b => b.done);
-    return `<div class="brief"><h2>${DAYS[dow(d)]} ${jd(d)}</h2><p>${brief(nx)}</p>${late.length ? `<button type="button" class="btn warn" data-a="late">${fa(late.length)} بلوک جا مونده</button>` : ''}</div>
-    <div class="cockpit">
-      ${sheet('الان فقط روی این‌ها', goalsNow(), 'c-focus')}
-      <section class="sheet hero c-dial" aria-label="الان">${dial(d, bs, run)}<div class="nowbox">${now}</div></section>
-      ${sheet(`برنامه‌ی امروز<button type="button" class="ib" data-a="new" data-d="${d}" aria-label="بلوک جدید" title="بلوک جدید">${ic('plus')}</button>`, bs.length ? `<ul class="list slim">${bs.map(b => rowB(b)).join('')}</ul>` : `<p class="empty">${before ? 'هنوز چیزی برای امروز چیده نشده.' : 'امروز بلوکی نداره.'}</p>`, 'c-today')}
-      ${sheet(`ایده‌های کنار گذاشته<button type="button" class="lnk" data-a="go" data-v="ideas">${fa(waiting().length)} تا، همه</button>`, id3.length ? `<ul class="plain">${id3.map(x => `<li>${esc(x.t)}</li>`).join('')}</ul>` : '<p class="empty">ایده‌ای که بالا بنویسی میاد این‌جا و کارت رو قطع نمی‌کنه.</p>', 'c-ideas')}
-      ${ask ? builtCard(w) : sheet('تموم‌شده‌ها و نتیجه‌ها<button type="button" class="lnk" data-a="go" data-v="log">همه</button>', rs.length ? `<ul class="plain">${rs.map(x => `<li>${esc(x.t)}<span class="muted">${x.r ? esc(x.r) : 'نتیجه‌ش هنوز نوشته نشده'}</span></li>`).join('')}</ul>` : '<p class="empty">هدف یا قدمی که تموم کنی، با نتیجه‌ش این‌جا می‌مونه.</p>', 'c-log')}
-      ${sheet('این هفته', gauge(inWeek(w).reduce((a, b) => a + worked(b), 0)) + pal(active().map(r => [r.id, r.share])) + shareLine(w) + mixHint(), 'c-week')}
+    const [say, title, sub, keys] = nx ? [run ? 'در حال کار' : nx.log ? 'نصفه مونده' : 'نوبت اینه', nx.title, `${esc(R(nx.route).name)}، ${fhm(nx.s)} تا ${fhm(nx.s + nx.m)}`, run ? btn('finish', 'pri', 'ok', 'تموم شد', id) + btn('pause', '', 'stop', 'فعلاً بس') : btn('start', 'pri', 'play', nx.log ? 'ادامه بده' : 'شروع کن', id) + btn('finish', '', 'ok', 'تموم شد', id)]
+      : before ? ['هنوز شروع نشده', `مسیر ${DAYS[dow(PATH.start)]} شروع می‌شه`, `هفته‌ی اولت از ${jd(PATH.start)} چیده شده.`, btn('arrange', 'pri', 'play', 'از همین امروز شروع کن', `data-w="${w}"`) + btn('goweek', '', 'week', 'هفته‌ی اول', `data-w="${wkOf(PATH.start)}"`)]
+      : bs.length ? ['تموم', 'کار امروز تموم شد', 'همه‌ی بلوک‌های امروز بسته شد. برو استراحت کن.', btn('new', '', 'plus', 'بلوک اضافه', `data-d="${d}"`)] : ['خالی', 'امروز خالیه', 'اگه روز استراحتته، استراحت کن.', btn('new', '', 'plus', 'بلوک اضافه', `data-d="${d}"`)];
+    const id6 = waiting().slice(0, 6), rs = results().slice(0, 4), ask = dow(d) >= 5 && !S.built[w] && inWeek(w).some(b => b.done), SEG = 48, lit = nx ? Math.min(SEG, Math.round(spent(nx) / nx.m * SEG)) : 0;
+    const track = b => `<li style="${col(b.route)}" class="${b.done ? 'ok' : b === nx ? 'cur' : ''}"><input type="checkbox" class="chk" data-c="done" data-id="${esc(b.id)}" ${b.done ? 'checked' : ''} aria-label="تموم شد: ${esc(b.title)}"><button type="button" data-a="edit" data-id="${esc(b.id)}" title="ویرایش"><b>${esc(b.title)}</b><span>${fhm(b.s)}</span></button></li>`;
+    return `<div class="cockpit">
+      <div class="c-now"><section class="lcd" aria-label="الان"><header><span class="stt ${run ? 'live' : ''}">${say}</span>${late.length ? `<button type="button" class="late-b" data-a="late">${fa(late.length)} بلوک جا مونده</button>` : `<span>${DAYS[dow(d)]} ${jd(d)}</span>`}</header>
+        <h2>${esc(title)}</h2><p class="sub">${sub}${nx && spent(nx) >= 1 ? `، ${dur(spent(nx))} کار شده` : ''}</p>${nx ? `<div class="strip" style="${col(nx.route)}" aria-hidden="true">${Array.from({ length: SEG }, (_, i) => `<i class="${i < lit ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+        ${bs.length ? `<ul class="tracks">${bs.map(track).join('')}</ul>` : ''}<p class="sofar">${brief(nx)}</p></section><div class="keys">${keys}${bs.length && nx ? btn('new', 'sq', 'plus', '', `data-d="${d}" aria-label="بلوک جدید" title="بلوک جدید"`) : ''}</div></div>
+      <section class="c-dial" aria-label="ساعت">${dial(d, bs, run)}</section>
+      <section class="well c-week"><h2>وقت هفته</h2>${hoursBar(inWeek(w).reduce((a, b) => a + worked(b), 0))}${faders(w)}${mixHint()}</section>
+      <section class="well c-focus"><h2>الان فقط روی این‌ها<button type="button" class="lnk" data-a="go" data-v="work">همه</button></h2>${goalsNow()}</section>
+      <section class="well c-ideas"><h2>ایده‌های کنار گذاشته<button type="button" class="lnk" data-a="go" data-v="ideas">${fa(waiting().length)} تا، همه</button></h2>${id6.length ? `<ul class="pads">${id6.map(x => `<li class="${diff(x.at, d) < 4 ? 'new' : ''}"><button type="button" data-a="togoal" data-id="${esc(x.id)}" title="بشه هدف"><span>${esc(x.t)}</span></button></li>`).join('')}</ul>` : '<p class="empty">ایده‌ای که بالا بنویسی میاد این‌جا و کارت رو قطع نمی‌کنه.</p>'}</section>
+      ${ask ? `<div class="c-log">${builtCard(w)}</div>` : `<section class="well c-log"><h2>نتیجه‌ها<button type="button" class="lnk" data-a="go" data-v="log">همه</button></h2>${rs.length ? `<ul class="plain">${rs.map(x => `<li><b>${esc(x.t)}</b><span class="muted">${x.r ? esc(x.r) : 'نتیجه‌ش هنوز نوشته نشده'}</span></li>`).join('')}</ul>` : '<p class="empty">هدف یا قدمی که تموم کنی، با نتیجه‌ش این‌جا می‌مونه.</p>'}</section>`}
     </div>`;
   },
   ideas() {
@@ -299,17 +307,18 @@ function goalCard(p) {
     <ul class="list">${p.tasks.map(t => `<li><input type="checkbox" class="chk" data-c="task" data-p="${esc(p.id)}" data-id="${esc(t.id)}" id="tk-${esc(t.id)}" ${t.done ? 'checked' : ''}><label class="t ${t.done ? 'ok' : ''}" for="tk-${esc(t.id)}"><b>${esc(t.t)}</b></label></li>`).join('')}</ul>
     ${n && k === n ? `<button type="button" class="btn pri full" data-a="gdone" data-id="${esc(p.id)}">${ic('ok')}این هدف تموم شد</button>` : ''}<form class="quick" data-f="task" data-p="${esc(p.id)}"><input name="t" aria-label="قدم جدید برای ${esc(p.title)}" placeholder="قدم بعدی چیه؟" maxlength="300" autocomplete="off"><button class="ib" aria-label="اضافه کن" title="اضافه کن">${ic('plus')}</button></form>` : ''}</article>`;
 }
-/* the work goals in progress, on the first page */
+/* the work goals in progress, on the first page: one light per step */
 function goalsNow() {
   const l = S.projects.filter(p => p.status === 'doing').sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1);
-  return `<ul class="list mini"><li>${ring(total())}<button type="button" class="t" data-a="go" data-v="path"><b>مسیر یک‌ساله</b><span class="muted">${esc(curStep()?.t || 'تموم شد')}</span></button></li>${l.map(p => `<li style="${col(p.route)}">${ring(goalPct(p))}<button type="button" class="t" data-a="proj" data-id="${esc(p.id)}"><b>${esc(p.title)}</b><span class="muted ${dueCls(p)}">${dueText(p)}</span></button></li>`).join('')}</ul>`;
+  const row = (style, attr, t, on, n, next, cls = '') => `<li style="${style}"><button type="button" ${attr}><b>${esc(t)}</b><span class="segs" role="img" aria-label="${fa(on)} از ${fa(n)} قدم">${n ? Array.from({ length: Math.min(n, 20) }, (_, i) => `<i class="${i < Math.round(on * Math.min(n, 20) / n) ? 'on' : ''}"></i>`).join('') : ''}</span><span class="nx ${cls}">${next}</span></button></li>`;
+  return `<ul class="chans">${row('--c:var(--brand)', 'data-a="go" data-v="path"', 'مسیر یک‌ساله', allSteps().filter(s => S.steps[s.id]).length, allSteps().length, esc(curStep()?.t || 'تموم شد'))}${l.map(p => { const o = p.tasks.find(t => !t.done); return row(col(p.route), `data-a="proj" data-id="${esc(p.id)}"`, p.title, p.tasks.filter(t => t.done).length, p.tasks.length, `${o ? esc(o.t) : p.tasks.length ? 'قدم‌هاش تموم شد' : 'هنوز قدمی نداره'}${p.due ? `، ${dueText(p)}` : ''}`, dueCls(p)); }).join('')}</ul>`;
 }
 const builtCard = w => sheet('این هفته چی ساختی؟', `<form class="quick" data-f="built" data-w="${w}"><input name="t" value="${esc(S.built[w] || '')}" maxlength="1000" aria-label="چیزی که این هفته ساختی" placeholder="یه چیز که بشه نشونش داد، نه ساعت" autocomplete="off"><button class="btn pri">ثبت کن</button></form>${S.built[w] ? '' : '<p class="muted">ساعت به‌تنهایی مدرک نیست. آخر هر هفته یه چیز ساخته‌شده این‌جا بنویس.</p>'}`, S.built[w] ? '' : 'ask');
 const tagMode = r => r.mode === 'later' ? 'فعلاً پارک شده' : r.mode === 'watch' ? `نظارت، روزی نیم ساعت${r.who ? `، با اجرای ${esc(r.who)}` : ''}` : `${fa(r.share)}٪ وقت هفته`;
 function render() {
   $('#nav').innerHTML = Object.entries(VIEWS).filter(([k]) => k !== 'chat' || Cloud.ask).map(([k, [t, i]]) => `<button type="button" data-a="go" data-v="${k}" ${k === (view === 'path' ? 'work' : view) ? 'aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('');
   $('#tools').innerHTML = `${installer || Cloud.install ? `<button type="button" class="btn" data-a="install">${ic('down')}نصب</button>` : ''}<button type="button" class="ib" data-a="time" aria-label="تنظیم وقت" title="تنظیم وقت">${ic('time')}</button><button type="button" class="ib" data-a="more" aria-label="بیشتر" title="بیشتر">${ic('more')}</button>`;
-  const typed = $('#say')?.value; $('#main').innerHTML = PAGE[view](); if (typed && $('#say')) $('#say').value = typed; tick();
+  const typed = $('#say')?.value; $('#main').className = `v-${view}`; $('#main').innerHTML = PAGE[view](); if (typed && $('#say')) $('#say').value = typed; tick();
 }
 const commit = () => { const made = journal(); retitle(); save(); render(); if (made && !dlg.open) resForm(made, true); };
 
@@ -364,7 +373,7 @@ function timeForm(keep) {
 }
 function timeSum() {
   const on = draft.routes.filter(r => r.mode !== 'later'), sum = on.reduce((a, r) => a + r.share, 0), h = draft.days.reduce((a, d) => a + d.h, 0);
-  $('#tpal').innerHTML = `<div class="pal">${on.filter(r => r.share > 0).map(r => `<div style="--c:var(--r${r.c});flex:${r.share}">${fa(r.share)}٪</div>`).join('')}</div>`;
+  $('#tpal').innerHTML = `<div class="pal">${on.filter(r => r.share > 0).map(r => `<div style="--c:var(--r${r.c});--t:var(--t${r.c});flex:${r.share}">${fa(r.share)}٪</div>`).join('')}</div>`;
   $('#tsum').textContent = `جمعش می‌شه ${fa(h)} ساعت در هفته. بلوک‌ها از ساعت شروع، با ۱۵ دقیقه استراحت بینشون چیده می‌شن.`;
   $('.err', dlg).textContent = sum !== 100 ? `جمع سهم‌ها الان ${fa(sum)}٪ شده.` : on.filter(r => r.share > 0).length > 3 ? 'بیشتر از سه مسیر فعال داری. یکیش رو بذار برای بعد.' : '';
   return sum;
@@ -410,7 +419,7 @@ function status() {
 /* ---------- actions ---------- */
 const mark = (b, on) => { if (S.run?.id === b.id) stopRun(); b.done = on; b.full = on && b.log < 1; if (on) b.log = Math.round(b.log); };
 const ACT = {
-  go(e) { view = e.v; render(); scrollTo(0, 0); }, close, more: moreMenu, brief: briefForm, time: () => timeForm(), late: lateList,
+  go(e) { view = e.v; render(); scrollTo(0, 0); $('#main').scrollTop = 0; }, close, more: moreMenu, brief: briefForm, time: () => timeForm(), late: lateList,
   start(e) { stopRun(); S.run = { id: e.id, since: Date.now() }; rang = null; const b = B(e.id); b.auto = false; commit(); }, pause() { stopRun(); commit(); },
   finish(e) { const u = snap(), b = B(e.id); mark(b, true); commit(); toast(`ثبت شد: ${dur(worked(b))}`, u); },
   edit(e) { blockForm(B(e.id)); }, new(e) { blockForm(null, e.d); },

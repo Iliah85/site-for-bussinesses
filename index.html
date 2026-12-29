@@ -6,7 +6,7 @@
 <title>همو استودیو</title>
 <meta name="claude:search" content="پلنر کار همو استودیو: برنامه‌ی امروز، هفته با سهم‌بندی ۶۰/۳۰/۱۰، هدف‌های کاری، مسیر یک‌ساله و دستیار کلود. Weekly work planner, goals and time tracker.">
 <meta name="description" content="پلنر کار استودیو: امروز، هفته، هدف‌ها و مسیر یک‌ساله">
-<meta name="theme-color" content="#0c4a48">
+<meta name="theme-color" content="#3640c4">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -17,13 +17,11 @@
 <div class="app">
 <header class="mast">
   <h1>همو استودیو</h1>
-  <nav aria-label="بخش‌ها" id="nav"></nav>
+  <form id="capture" data-f="idea" hidden><input id="idea" name="t" maxlength="1000" autocomplete="off" enterkeyhint="done" aria-label="ایده‌ی تازه" placeholder="ایده‌ای اومد؟ بنویس، بذارش کنار، برگرد سر کارت"><button class="btn pri">بذار کنار</button></form>
   <div class="tools" id="tools"></div>
 </header>
-<div class="work">
-<form id="capture" data-f="idea" hidden><input id="idea" name="t" maxlength="1000" autocomplete="off" enterkeyhint="done" aria-label="ایده‌ی تازه" placeholder="ایده‌ای اومد؟ بنویس، بذارش کنار، برگرد سر کارت"><button class="btn">بذار کنار</button></form>
 <main id="main" tabindex="-1"></main>
-</div>
+<nav aria-label="بخش‌ها" id="nav"></nav>
 </div>
 <dialog id="dlg" aria-labelledby="dlgT"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>

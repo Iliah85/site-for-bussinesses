@@ -141,7 +141,7 @@ const Chat = {
     return { add_block: () => `بلوک جدید: «${c.title}»، ${when(c.date, c.start)}، ${dur(c.minutes)}`, move_block: () => `جابه‌جایی «${b?.title}» به ${when(c.date || b?.d, c.start || b?.s)}${c.minutes ? `، ${dur(c.minutes)}` : ''}`, delete_block: () => `حذف «${b?.title}»، ${b ? when(b.d, b.s) : ''}`, add_task: () => `کار جدید برای «${p?.title}»: ${c.title}`, project_status: () => `وضعیت هدف «${p?.title}»: ${ST[c.status]}`, add_idea: () => `ایده‌ی کنار گذاشته: ${c.title}`, add_goal: () => `هدف جدید: «${c.title}»${c.tasks?.length ? `، با قدم‌های ${c.tasks.join('، ')}` : ''}`, project_deadline: () => `ددلاین «${p?.title}»: ${jd(c.date)}`, shares: () => `سهم‌ها: ${Object.entries(c.shares).filter(x => x[1]).map(([k, v]) => `${R(k).name} ${fa(v)}٪`).join('، ')}` }[c.type]();
   },
   card() { return `<div class="prop"><b>این تغییرها رو بزنم؟</b><ul>${this.plan.map(c => `<li>${esc(this.say(c))}</li>`).join('')}</ul><div class="foot"><button type="button" class="btn pri" data-a="apply">بزن</button><button type="button" class="btn quiet" data-a="drop">نه، بی‌خیال</button></div></div>`; },
-  draw() { if (view === 'chat') { render(); scrollTo(0, document.body.scrollHeight); } },
+  draw() { if (view === 'chat') { render(); scrollTo(0, document.body.scrollHeight); $('#main').scrollTop = 1e6; } },
   async send(text) {
     text = String(text || '').trim(); if (!text || this.busy || !Cloud.ask) return;
     S.chat.push({ r: 'user', t: text }); if (S.chat.length > 40) S.chat = S.chat.slice(-40);
