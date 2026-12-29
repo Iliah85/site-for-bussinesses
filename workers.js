@@ -38,7 +38,7 @@ const Workers = {
     const s = this.st, all = waiting(), names = l => l.map(x => `<b>${esc(x)}</b>`).join('، ');
     if (s?.step === 'done') return this.box('ideas', s.out, [['wclose', 'pri', 'باشه']]);
     if (s) { s.pick = s.pick.filter(i => this.idea(i)?.s === 'wait'); s.now = s.now?.filter(i => s.pick.includes(i)); }
-    if (!all.length) return '';
+    if (!all.length) return this.box('ideas', 'الان ایده‌ای منتظر نیست. هر چی به ذهنت رسید اون بالا بنویس، من بعداً می‌گم کدوم ارزش هدف شدن داره.', []);
     if (s?.step === 'pick') return this.box('ideas', s.pick.length ? `${fa(s.pick.length)} تا انتخاب کردی: ${names(s.pick.map(i => this.idea(i).t))}` : 'خب، کدوم‌ها رو می‌خوای؟ از کارت‌های پایین انتخاب کن، حداکثر سه تا.', [...(s.pick.length ? [['wsort', 'pri', 'همین‌ها']] : []), ['wback', '', 'برگرد']]);
     if (s?.step === 'sort' && s.pick.length) {
       const rest = all.filter(x => !s.pick.includes(x.id)), later = s.pick.filter(i => !s.now.includes(i)), chip = (i, t) => `<button type="button" class="chip" data-a="wmove" data-id="${esc(i)}">${esc(this.idea(i).t)}<small>${t}</small></button>`;
@@ -84,10 +84,16 @@ const Workers = {
   },
   list(v) { return this[v]().filter(x => !this.quiet(x[0])); },
   count(v) { return v === 'ideas' ? +(!this.quiet('ideas') && this.st?.step !== 'done' && waiting().length > 0 && this.best().length > 0) : this.who[v] ? this.list(v).length : 0; },
-  show(v) { if (v === 'ideas') return this.ideas(); const l = this.list(v); return l.length ? this.box(v, l[0][1], l[0][2], '', l.length - 1) : ''; },
+  show(v) { if (v === 'ideas') return this.ideas(); const l = this.list(v); return l.length ? this.box(v, l[0][1], l[0][2], '', l.length - 1) : this.box(v, this.idle(v), []); },
+  /* Always there, also with nothing to ask, so an empty planner doesn't look as if the workers were gone. */
+  idle(v) {
+    if (v === 'week') return today() < PATH.start ? `هفته‌ت از ${jd(PATH.start)} چیده شده. از اون روز، بلوک جا مونده یا ساعت کم رو من می‌گم.` : 'هفته‌ت مرتبه. اگه بلوکی جا بمونه یا از کف ساعت عقب بیفتی، خبرت می‌کنم.';
+    if (v === 'work') return S.projects.length ? 'همه‌ی هدف‌های در حال کار قدم و ددلاین دارن. اگه یکی خوابش ببره خبرت می‌کنم.' : 'هنوز هدفی نداری. اولیش رو بساز تا حواسم به قدم‌ها و ددلاینش باشه.';
+    return S.results.length ? 'همه‌ی نتیجه‌ها ثبت شده. کار بعدی که تموم شد، می‌پرسم جواب داد یا نه.' : 'هنوز کاری تموم نشده. اولین هدف که تموم شد، می‌پرسم جواب داد یا نه.';
+  },
   box(v, text, keys, more = '', left = 0) {
     const [name, c] = this.who[v];
-    return `<section class="worker" style="--c:var(--${c})" aria-label="${name}"><div class="face"><svg viewBox="0 0 11 9" aria-hidden="true"><path d="M2 2h2v2H2zM7 2h2v2H7zM2 6h1v1H2zM3 7h5v1H3zM8 6h1v1H8z"/></svg></div><div class="talkto"><h3>${name}${left ? `<span>${fa(left)} حرف دیگه هم داره</span>` : ''}</h3><p>${text}</p>${more}<div class="opts">${keys.map(([a, k, t, x = '']) => `<button type="button" class="btn ${k}" data-a="${a}" ${x}>${t}</button>`).join('')}</div></div></section>`;
+    return `<section class="worker" style="--c:var(--${c})" aria-label="${name}"><div class="face"><svg viewBox="0 0 11 9" aria-hidden="true"><path d="M2 2h2v2H2zM7 2h2v2H7zM2 6h1v1H2zM3 7h5v1H3zM8 6h1v1H8z"/></svg></div><div class="talkto"><h3>${name}${left ? `<span>${fa(left)} حرف دیگه هم داره</span>` : ''}</h3><p>${text}</p>${more}${keys.length ? `<div class="opts">${keys.map(([a, k, t, x = '']) => `<button type="button" class="btn ${k}" data-a="${a}" ${x}>${t}</button>`).join('')}</div>` : ''}</div></section>`;
   }
 };
 const did = (msg, f) => { const u = snap(); f(); commit(); toast(msg, u); };

@@ -493,10 +493,11 @@ $('#file').addEventListener('change', async e => {
   let x; try { x = JSON.parse(await file.text()); } catch { return toast('این فایل خونده نشد. فایل پشتیبان همو استودیو رو انتخاب کن.'); }
   if (x?.app !== KEY) return toast('این فایل مال همو استودیو نیست.');
   const u = snap();
-  if (x.start) { /* a starter file only adds projects and names; progress stays */
-    for (const r of x.routes || []) { const o = S.routes.find(k => k.id === r.id); if (o) { if (r.name) o.name = String(r.name).slice(0, 80); if (r.who) o.who = String(r.who).slice(0, 60); } }
-    for (const k of ['ideas', 'results']) S[k].push(...clean({ [k]: x[k] })[k].filter(i => !S[k].some(o => o.id === i.id)));
-    const add1 = clean({ routes: S.routes, projects: x.projects }).projects.filter(p => !P(p.id)); S.projects.push(...add1); close(); commit(); toast(`${fa(add1.length)} هدف اضافه شد.`, u);
+  if (x.start) { /* a starter file only adds what is missing; nothing already there is changed or removed */
+    for (const r of x.routes || []) { const o = S.routes.find(k => k.id === r.id); if (o) { if (r.name) o.name = String(r.name).slice(0, 80); if (r.who && !o.who) o.who = String(r.who).slice(0, 60); } }
+    for (const k of ['ideas', 'results']) S[k].push(...clean({ [k]: x[k] })[k].filter(i => !S[k].some(o => o.id === i.id || o.t.trim() === i.t.trim())));
+    if (!S.brief) S.brief = clean({ brief: x.brief }).brief;
+    const add1 = clean({ routes: S.routes, projects: x.projects }).projects.filter(p => !P(p.id) && !S.projects.some(o => o.title.trim() === p.title.trim())); S.projects.push(...add1); if (add1.length) rebuild(); close(); commit(); toast(add1.length ? `پر شد: ${fa(add1.length)} هدف و ${fa(S.ideas.filter(i => i.s === 'wait').length)} ایده داری.` : 'همه‌ی این‌ها رو از قبل داشتی.', u);
   } else { S = clean(x); ensure(); close(); commit(); toast('پشتیبان باز شد.', u); }
 });
 
