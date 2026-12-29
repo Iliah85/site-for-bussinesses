@@ -59,7 +59,8 @@ main.v-day{padding-bottom:4px}
 .tracks b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tracks .cur b{color:#fff;font-weight:700}.tracks span{color:#b9bdf0}
 .tracks .ok b{text-decoration:line-through;color:#9da2dc}
 .tracks .chk{width:20px;height:20px;margin:6px 0 6px 10px;background-color:transparent;border-color:color-mix(in srgb,var(--c) 45%,#fff)}.tracks .chk::before{inset:-8px}.tracks .chk:checked{background-color:#5a62e0;border-color:#5a62e0}
-.sofar{border-top:1px solid #2c3174;padding-top:8px;font-size:13.5px;line-height:1.75;color:#c9ccf5;flex:none}.sofar b{color:#ffb68f}
+.soon{color:#ff9a63;font-size:13.5px;font-weight:650;margin-top:12px}.tracks li>i{width:9px;height:9px;border-radius:50%;background:color-mix(in srgb,var(--c) 60%,#fff);margin:0 4px 0 12px}
+.sofar{margin-top:auto;border-top:1px solid #2c3174;padding-top:8px;font-size:13.5px;line-height:1.75;color:#c9ccf5;flex:none}.sofar b{color:#ffb68f}
 .keys{display:flex;gap:12px;flex:none}.keys .btn{flex:1;white-space:nowrap;padding-inline:12px;min-height:50px;border-radius:15px;font-size:15.5px}.keys .pri{flex:1.9;font-size:17px;font-weight:780}.keys .sq{flex:0 0 54px;padding:0}
 
 .c-dial{min-width:0;min-height:0;display:grid;place-items:center;container-type:size}
