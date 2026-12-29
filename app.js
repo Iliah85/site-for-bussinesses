@@ -217,6 +217,8 @@ const PAGE = {
 };
 const dueText = p => { if (!p.due) return 'بدون ددلاین'; const n = diff(today(), p.due); return p.status === 'done' ? `ددلاین ${jd(p.due)}` : n < 0 ? `${fa(-n)} روز از ددلاین گذشته` : n ? `${fa(n)} روز مونده، تا ${jd(p.due)}` : 'ددلاینش امروزه'; };
 const toRun = () => { const b = S.run && B(S.run.id); return b ? `<button type="button" class="btn run" ${b.ref ? `data-a="toref" data-ref="${esc(b.ref)}"` : `data-a="edit" data-id="${esc(b.id)}"`} title="${esc(b.title)}"><i></i><span data-clock="${esc(b.id)}">${clock(b)}</span></button>` : ''; };
+/* Goals from before some of them became never-ending: the goals page asks for the newer file. */
+const stale = () => !Cloud.on && !S.projects.some(p => p.forever);
 /* A redraw keeps the scroll place and the field that is being typed in. */
 let drawn = '';
 function render() {
@@ -224,7 +226,7 @@ function render() {
   $('#tools').innerHTML = `${toRun()}<button type="button" class="btn" data-a="newidea">+ ایده</button><button type="button" class="btn sq" data-a="more" aria-label="منو" title="منو">${ic('more')}</button>`;
   const m = $('#main'), at = view + goalId + ideaId, same = at === drawn, pos = [m.scrollTop, $('.land')?.scrollTop, $('.side')?.scrollTop], el = m.contains(document.activeElement) ? document.activeElement : null, typed = $('#say')?.value;
   const key = el && (el.id ? '#' + el.id : ['note', 'idea', 'plan'].filter(k => el.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(el.dataset[k])}"]`)[0] || (el.dataset.a ? `[data-a="${el.dataset.a}"]${['ref', 'id', 'v', 'n'].filter(k => el.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join('')}` : '')), sel0 = el && 'selectionStart' in el ? [el.selectionStart, el.selectionEnd] : null;
-  m.className = `v-${view}`; m.innerHTML = PAGE[view](); drawn = view + goalId + ideaId; if (typed && $('#say')) $('#say').value = typed;
+  m.className = `v-${view}`; m.innerHTML = (view === 'work' && stale() ? '<button type="button" class="drop" data-a="import"><b>هدف‌هات هنوز قدیمی‌ان</b><span>این‌جا کلیک کن و فایل hemo-studio-new رو انتخاب کن، یا فایل رو بکش این‌جا.</span></button>' : '') + PAGE[view](); drawn = view + goalId + ideaId; if (typed && $('#say')) $('#say').value = typed;
   if (same) { m.scrollTop = pos[0]; if ($('.land')) $('.land').scrollTop = pos[1] || 0; if ($('.side')) $('.side').scrollTop = pos[2] || 0; } else m.scrollTop = 0;
   const back = same && key && $(key, m); if (back) { back.focus({ preventScroll: true }); if (sel0) try { back.setSelectionRange(...sel0); } catch { } }
   if (jump) { jump = false; const n = $('.nd.sel') || $('.nd.cur'), l = $('.land'); if (n && l) { const a = n.getBoundingClientRect(), b = l.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom) l.scrollTop += a.top - b.top - (b.height - a.height) / 2; } }
@@ -445,8 +447,11 @@ function starter(x) {
   });
   return [fresh1, better, map];
 }
-$('#file').addEventListener('change', async e => {
-  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+$('#file').addEventListener('change', e => { const file = e.target.files[0]; e.target.value = ''; if (file) openFile(file); });
+addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); document.body.classList.add('dropping'); } });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
+addEventListener('drop', e => { document.body.classList.remove('dropping'); const file = e.dataTransfer?.files[0]; if (file) { e.preventDefault(); openFile(file); } });
+async function openFile(file) {
   let x; try { x = JSON.parse(await file.text()); } catch { return toast('این فایل خونده نشد. فایل پشتیبان همو استودیو رو انتخاب کن.'); }
   if (x?.app !== KEY) return toast('این فایل مال همو استودیو نیست.');
   const u = snap();
@@ -455,9 +460,9 @@ $('#file').addEventListener('change', async e => {
     if (!S.brief) S.brief = clean({ brief: x.brief }).brief;
     const [fresh1, better, map] = starter(x); if (fresh1 || better) { shares(x); rebuild(); }
     for (const [k, c] of Object.entries(clean({ cards: x.cards }).cards)) { const ref = map[k] || k; if (item(ref) && !S.cards[ref]) S.cards[ref] = c; }
-    goalId = 'path'; sel = ''; view = 'work'; close(); commit(); toast(better ? 'هدف‌هات به‌روز شدن.' : fresh1 ? `پر شد: ${fa(fresh1)} هدف و ${fa(waiting().length)} ایده داری.` : 'همه‌ی این‌ها رو از قبل داشتی.', u);
+    goalId = 'path'; sel = ''; view = 'work'; close(); commit(); toast(stale() ? 'این فایل قدیمیه. فایلی رو باز کن که اسمش hemo-studio-new هست.' : better ? `تموم شد، ${fa(better)} هدف به‌روز شد.` : fresh1 ? `پر شد: ${fa(fresh1)} هدف و ${fa(waiting().length)} ایده داری.` : 'همه‌ی این‌ها رو از قبل داشتی.', u);
   } else { S = clean(x); ensure(); close(); commit(); toast('پشتیبان باز شد.', u); }
-});
+}
 
 /* ---------- drag in the week grid (mouse); tap or click opens the block ---------- */
 let drag = null;
