@@ -48,7 +48,7 @@ const ICON = {
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 
 /* ---------- state ---------- */
-const fresh = () => ({ v: 1, days: PRESET[28].map(h => ({ h, s: '16:00' })), routes: structuredClone(ROUTES), projects: [], blocks: [], steps: {}, filled: {}, run: null, built: {}, brief: '', ideas: [], results: [], chat: [] });
+const fresh = () => ({ v: 1, days: PRESET[28].map(h => ({ h, s: '16:00' })), routes: structuredClone(ROUTES), projects: [], blocks: [], steps: {}, filled: {}, run: null, built: {}, brief: '', quiet: {}, ideas: [], results: [], chat: [] });
 /* Anything read from disk or a backup file passes through here, so a broken file can't break the app. */
 function clean(x) {
   const f = fresh(); if (!x || typeof x !== 'object') return f;
@@ -65,6 +65,7 @@ function clean(x) {
   for (const [k, v] of Object.entries(obj(x.steps))) if (isD(v)) f.steps[k] = v;
   for (const k of Object.keys(obj(x.filled))) if (isD(k)) f.filled[k] = 1;
   for (const [k, v] of Object.entries(obj(x.built))) if (isD(k) && v) f.built[k] = str(v, 1000);
+  for (const [k, v] of Object.entries(obj(x.quiet)).slice(-60)) if (isD(v)) f.quiet[str(k, 60)] = v;
   f.brief = str(x.brief, 12000);
   f.chat = arr(x.chat).filter(m => m.r === 'user' || m.r === 'assistant').slice(-40).map(m => ({ r: m.r, t: str(m.t, 8000) }));
   if (x.run && f.blocks.some(b => b.id === x.run.id) && Number.isFinite(x.run.since)) f.run = { id: x.run.id, since: x.run.since };
@@ -242,13 +243,13 @@ const PAGE = {
   ideas() {
     const row = (x, acts) => `<li><div class="t"><b>${esc(x.t)}</b><span class="muted">${ago(x.at)}</span></div>${acts}</li>`, was = S.ideas.filter(x => x.s !== 'wait').reverse();
     return `<div class="day"><div><h2>ایده‌ها</h2><p>ایده رو همون بالا بنویس و برگرد سر کارت. جمعه‌ها مرورشون کن؛ اگه بعد چند روز هنوز خوب بود، بشه هدف.</p></div></div>
-    ${sheet(`${fa(waiting().length)} ایده منتظره`, waiting().length ? `<ul class="cards">${waiting().map(x => `<li><b>${esc(x.t)}</b><span>${ago(x.at)}</span><div><button type="button" class="btn" data-a="togoal" data-id="${esc(x.id)}">بشه هدف</button><button type="button" class="btn quiet" data-a="idrop" data-id="${esc(x.id)}">ولش کن</button></div></li>`).join('')}</ul>` : '<p class="empty">چیزی منتظر نیست. ذهنت خالیه.</p>')}
+    ${Workers.show('ideas')}${sheet(`${fa(waiting().length)} ایده منتظره`, waiting().length ? `<ul class="cards">${waiting().map(x => `<li><b>${esc(x.t)}</b><span>${ago(x.at)}</span><div>${Workers.picking() ? `<button type="button" class="btn" data-a="wpick" data-id="${esc(x.id)}" aria-pressed="${Workers.st.pick.includes(x.id)}">${Workers.st.pick.includes(x.id) ? 'انتخاب شد' : 'انتخاب'}</button>` : `<button type="button" class="btn" data-a="togoal" data-id="${esc(x.id)}">بشه هدف</button><button type="button" class="btn quiet" data-a="idrop" data-id="${esc(x.id)}">ولش کن</button>`}</div></li>`).join('')}</ul>` : '<p class="empty">چیزی منتظر نیست. ذهنت خالیه.</p>')}
     ${was.length ? sheet('تکلیفشون روشن شده', `<ul class="list">${was.map(x => row(x, `<span class="st">${x.s === 'goal' ? 'شد هدف' : 'ول شد'}</span>${x.s === 'drop' ? `<button type="button" class="btn quiet" data-a="iback" data-id="${esc(x.id)}">برگردون</button>` : ''}`)).join('')}</ul>`) : ''}`;
   },
   log() {
     const done = S.projects.flatMap(p => p.tasks.filter(t => t.done && t.at).map(t => ({ at: t.at, t: t.t, p: p.title }))).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60), rs = results(), bw = Object.entries(S.built).sort((a, b) => b[0].localeCompare(a[0]));
     return `<div class="day"><div><h2>نتیجه‌ها</h2><p>چی تموم شده و ازش به چی رسیدی.</p></div><button type="button" class="btn pri" data-a="res">${ic('plus')}نتیجه‌ی جدید</button></div>
-    <div class="cols"><div>${sheet('به چی رسیدم', rs.length ? `<ul class="list">${rs.map(x => `<li><button type="button" class="t" data-a="res" data-id="${esc(x.id)}"><b>${esc(x.t)}</b><span class="concl">${x.r ? esc(x.r) : 'نتیجه‌ش رو بنویس'}</span><span class="muted">${jy(x.at)}</span></button></li>`).join('')}</ul>` : '<p class="empty">هنوز چیزی تموم نشده. اولین هدف یا قدم مسیر که تموم بشه، ازت می‌پرسم به چی رسیدی.</p>')}</div>
+    ${Workers.show('log')}<div class="cols"><div>${sheet('به چی رسیدم', rs.length ? `<ul class="list">${rs.map(x => `<li><button type="button" class="t" data-a="res" data-id="${esc(x.id)}"><b>${esc(x.t)}</b><span class="concl">${x.r ? esc(x.r) : 'نتیجه‌ش رو بنویس'}</span><span class="muted">${jy(x.at)}</span></button></li>`).join('')}</ul>` : '<p class="empty">هنوز چیزی تموم نشده. اولین هدف یا قدم مسیر که تموم بشه، ازت می‌پرسم به چی رسیدی.</p>')}</div>
     <div>${sheet('ساخته‌ی هر هفته', bw.length ? `<ul class="plain">${bw.map(([k, v]) => `<li>${esc(v)}<span class="muted">هفته‌ی ${jd(k)}</span></li>`).join('')}</ul>` : '<p class="empty">آخر هر هفته توی کابین ازت می‌پرسم چی ساختی.</p>')}${sheet('قدم‌های تموم‌شده', done.length ? `<ul class="plain">${done.map(x => `<li>${esc(x.t)}<span class="muted">${esc(x.p)}، ${jd(x.at)}</span></li>`).join('')}</ul>` : '<p class="empty">هنوز قدمی تیک نخورده.</p>')}</div></div>`;
   },
   week() {
@@ -259,7 +260,7 @@ const PAGE = {
     return `<div class="bar"><div class="wknav"><button type="button" class="ib" data-a="wk" data-n="-7" aria-label="هفته‌ی قبل" title="هفته‌ی قبل">${ic('prev')}</button><h2>${jd(week)} تا ${jd(end)}</h2><button type="button" class="ib" data-a="wk" data-n="7" aria-label="هفته‌ی بعد" title="هفته‌ی بعد">${ic('next')}</button></div>
       ${week !== wkOf(t) ? '<button type="button" class="btn" data-a="wk" data-n="0">این هفته</button>' : ''}<span class="sp"></span><span class="wide">${hrs(plan)} ساعت برنامه، ${hrs(did)} ساعت انجام‌شده</span>
       <button type="button" class="btn" data-a="time">${ic('time')}تنظیم وقت</button>${past ? '' : `<button type="button" class="btn" data-a="arrange" data-w="${week}">${ic('magic')}از نو بچین</button>`}</div>
-    <div class="wk" style="--H:${(z - a) * k}px;--hr:${60 * k}px"><div class="hd corner"></div>
+    ${week === wkOf(t) ? Workers.show('week') : ''}<div class="wk" style="--H:${(z - a) * k}px;--hr:${60 * k}px"><div class="hd corner"></div>
       ${ds7.map((d, i) => `<div class="hd ${d === t ? 'now' : ''}" style="grid-column:${i + 2};grid-row:1"><div><b>${DAYS[i]}</b><small>${jd(d)}</small></div><button type="button" class="ib addday" data-a="new" data-d="${d}" aria-label="بلوک جدید برای ${DAYS[i]}">${ic('plus')}</button></div>
         <div class="col" style="grid-column:${i + 2};grid-row:2" data-day="${d}" data-from="${a}" data-k="${k}">${onDay(d).map(b => `<button type="button" class="blk ${b.done ? 'ok' : ''} ${b.m < 60 ? 'tiny' : ''}" style="${col(b.route)};top:${(b.s - a) * k}px;height:${b.m * k - 2}px" data-b="${esc(b.id)}" title="${esc(b.title)}"><small>${fhm(b.s)}${b.m > 45 ? ` تا ${fhm(b.s + b.m)}` : ''}</small><b>${esc(b.title)}</b></button>`).join('') || (S.days[i].h ? '' : '<p class="off">استراحت</p>')}</div>`).join('')}
       <div class="hrs" style="grid-column:1;grid-row:2">${hs.map(m => `<span style="top:${(m - a) * k}px">${fhm(m)}</span>`).join('')}</div></div>${week <= wkOf(t) ? builtCard(week) : ''}`;
@@ -275,7 +276,7 @@ const PAGE = {
   },
   work() {
     const order = { doing: 0, next: 1, idea: 2, done: 3 };
-    return `<div class="day"><div><h2>هدف‌ها</h2><p>هر هدف یه خط پایان داره. قدم‌های بازش خودشون می‌رن توی برنامه‌ی هفته.</p></div><button type="button" class="btn pri" data-a="proj">${ic('plus')}هدف جدید</button></div>
+    return `<div class="day"><div><h2>هدف‌ها</h2><p>هر هدف یه خط پایان داره. قدم‌های بازش خودشون می‌رن توی برنامه‌ی هفته.</p></div><button type="button" class="btn pri" data-a="proj">${ic('plus')}هدف جدید</button></div>${Workers.show('work')}
     ${S.routes.map(r => {
       const ps = S.projects.filter(p => p.route === r.id).sort((a, b) => order[a.status] - order[b.status]);
       return `<section class="grp" style="${col(r.id)}"><header><h3>${esc(r.name)}</h3><span class="muted">${tagMode(r)}</span><button type="button" class="ib" data-a="proj" data-r="${esc(r.id)}" aria-label="هدف جدید برای ${esc(r.name)}" title="هدف جدید">${ic('plus')}</button></header>
@@ -311,7 +312,7 @@ function goalsNow() {
 const builtCard = w => sheet('این هفته چی ساختی؟', `<form class="quick" data-f="built" data-w="${w}"><input name="t" value="${esc(S.built[w] || '')}" maxlength="1000" aria-label="چیزی که این هفته ساختی" placeholder="یه چیز که بشه نشونش داد، نه ساعت" autocomplete="off"><button class="btn pri">ثبت کن</button></form>${S.built[w] ? '' : '<p class="muted">ساعت به‌تنهایی مدرک نیست. آخر هر هفته یه چیز ساخته‌شده این‌جا بنویس.</p>'}`, S.built[w] ? '' : 'ask');
 const tagMode = r => r.mode === 'later' ? 'فعلاً پارک شده' : r.mode === 'watch' ? `نظارت، روزی نیم ساعت${r.who ? `، با اجرای ${esc(r.who)}` : ''}` : `${fa(r.share)}٪ وقت هفته`;
 function render() {
-  $('#nav').innerHTML = Object.entries(VIEWS).filter(([k]) => k !== 'chat' || Cloud.ask).map(([k, [t, i]]) => `<button type="button" data-a="go" data-v="${k}" ${k === (view === 'path' ? 'work' : view) ? 'aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('');
+  $('#nav').innerHTML = Object.entries(VIEWS).filter(([k]) => k !== 'chat' || Cloud.ask || !Cloud.on).map(([k, [t, i]]) => `<button type="button" data-a="go" data-v="${k}" ${k === (view === 'path' ? 'work' : view) ? 'aria-current="page"' : ''}>${ic(i)}${t}${Workers.count(k) ? `<em aria-label="${fa(Workers.count(k))} پیشنهاد">${fa(Workers.count(k))}</em>` : ''}</button>`).join('');
   $('#tools').innerHTML = `${installer || Cloud.install ? `<button type="button" class="btn" data-a="install">${ic('down')}نصب</button>` : ''}<svg class="grille" viewBox="0 0 156 48" aria-hidden="true"><pattern id="gr" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.300"/></pattern><rect width="156" height="48" fill="url(#gr)"/></svg><button type="button" class="ib" data-a="time" aria-label="تنظیم وقت" title="تنظیم وقت">${ic('time')}</button><button type="button" class="ib" data-a="more" aria-label="بیشتر" title="بیشتر">${ic('more')}</button>`;
   const typed = $('#say')?.value; $('#main').className = `v-${view}`; $('#main').innerHTML = PAGE[view](); if (typed && $('#say')) $('#say').value = typed; tick();
 }
@@ -414,7 +415,8 @@ function status() {
 /* ---------- actions ---------- */
 const mark = (b, on) => { if (S.run?.id === b.id) stopRun(); b.done = on; b.full = on && b.log < 1; if (on) b.log = Math.round(b.log); };
 const ACT = {
-  go(e) { view = e.v; render(); scrollTo(0, 0); $('#main').scrollTop = 0; }, close, more: moreMenu, brief: briefForm, time: () => timeForm(), late: lateList,
+  ...WACT,
+  go(e) { if (e.v !== view) Workers.st = null; view = e.v; render(); scrollTo(0, 0); $('#main').scrollTop = 0; }, close, more: moreMenu, brief: briefForm, time: () => timeForm(), late: lateList,
   start(e) { stopRun(); S.run = { id: e.id, since: Date.now() }; rang = null; const b = B(e.id); b.auto = false; commit(); }, pause() { pick = S.run?.id; stopRun(); commit(); }, next(e) { stopRun(); pick = e.id; commit(); },
   finish(e) { const u = snap(), b = B(e.id); mark(b, true); commit(); toast(`ثبت شد: ${dur(worked(b))}`, u); },
   edit(e) { blockForm(B(e.id)); }, new(e) { blockForm(null, e.d); },
@@ -453,6 +455,7 @@ Object.assign(ACT, {
   togoal(e) { projForm('', '', S.ideas.find(x => x.id === e.id)); }, idrop(e) { const u = snap(); S.ideas.find(x => x.id === e.id).s = 'drop'; commit(); toast('ول شد. اگه پشیمون شدی، پایین همین صفحه‌ست.', u); }, iback(e) { S.ideas.find(x => x.id === e.id).s = 'wait'; commit(); },
   gdone(e) { P(e.id).status = 'done'; P(e.id).touched = today(); commit(); },
   ask(e) { Chat.send(Chat.quick[e.i]); }, chatstop() { Chat.ctl?.abort(); }, drop() { Chat.plan = null; render(); },
+  link: () => Link.form(), unlink() { Link.keep(null); Chat.ctl?.abort(); close(); render(); toast('دستیار قطع شد. کلید از این مرورگر پاک شد.'); },
   chatclear() { const u = snap(); Chat.ctl?.abort(); S.chat = []; Chat.plan = null; Chat.err = ''; commit(); toast('گفتگو پاک شد.', u); },
   apply() {
     const bad = Chat.check(Chat.plan); if (bad) { Chat.plan = null; Chat.err = 'برنامه این وسط عوض شده و این تغییرها دیگه جا نمی‌شن. دوباره ازش بخواه.'; return render(); }
@@ -478,6 +481,8 @@ const FORM = {
   brief(f) { const u = snap(); S.brief = f.get('t').trim(); close(); commit(); toast('ذخیره شد.', u); },
   idea(f, x) { const t = f.get('t').trim(); if (!t) return; S.ideas.push({ id: uid(), t, at: today(), s: 'wait' }); $('#idea').value = ''; $('#idea').blur(); commit(); const b = S.run && B(S.run.id); toast(b ? `رفت کنار. برگرد سر «${b.title}».` : 'رفت کنار. جمعه مرورش کن.'); },
   res(f, x) { const t = f.get('t').trim(), r = f.get('r').trim(); if (!t) return; const o = S.results.find(k => k.id === x.id); if (o) Object.assign(o, { t, r }); else S.results.push({ id: uid(), at: today(), t, r, src: '' }); close(); commit(); toast('نتیجه ثبت شد.'); },
+  join(f) { Link.connect(!!f.get('brief')).catch(() => { Link.wait = 'این‌جا نمی‌شه وصل شد. پلنر رو از آدرس اینترنتیش باز کن.'; render(); }); },
+  link(f) { const id = f.get('model'); Link.keep({ ...Link.me, model: id, zdr: !!$(`option[value="${CSS.escape(id)}"]`, dlg)?.dataset.z, brief: !!f.get('brief') }); close(); render(); toast('ذخیره شد.'); },
   chat(f) { Chat.send(f.get('t')); },
   task(f, x) { const t = f.get('t').trim(), p = P(x.p); if (!t) return; p.tasks.push({ id: uid(), t, done: false }); p.touched = today(); commit(); $(`form[data-p="${CSS.escape(x.p)}"] input`)?.focus(); },
   time() { if (timeSum() !== 100) return; const u = snap(); S.routes = structuredClone(draft.routes).map(r => ({ ...r, name: r.name.trim() || 'مسیر' })); S.blocks = S.blocks.filter(b => S.routes.some(r => r.id === b.route)); S.days = structuredClone(draft.days); rebuild(); close(); commit(); toast('ذخیره شد و هفته از نو چیده شد.', u); }
@@ -529,7 +534,7 @@ function boot() {
 }
 Cloud.start().then(on => {
   if (on) return boot();
-  S = load(); boot();
+  S = load(); Link.start(); boot();
   navigator.storage?.persist?.().catch(() => { });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
 });
