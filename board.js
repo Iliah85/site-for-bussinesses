@@ -2,6 +2,7 @@
 /* The drawn pages: goals as circles, the road inside a goal, the step panel, and the idea notebooks.
    A step is named by a ref: "s:<step>" on the one-year path, "t:<goal>:<task>" in any other goal, "f:<phase>" for a phase flag.
    Its note, extra links and ticked places live in S.cards[ref], so they survive any change of wording. */
+const partOpen = {};
 let goalId = 'path', sel = '', ideaId = '', plan = null, shelf = 'wait', jump = false;
 const unit = () => Math.min(1.35, Math.max(.7, Math.min(innerHeight / 900, innerWidth / 1440)));
 const isWatch = p => R(p.route).mode === 'watch';
@@ -60,6 +61,8 @@ function field(nodes, W, road, tight) {
 }
 const wide = () => (innerWidth - 0) / unit();
 
+/* A goal that never ends has no percent. */
+const mood = p => isWatch(p) ? 'روزی نیم ساعت' : p.forever ? 'همیشگی' : '';
 /* ---------- goals: every goal is a circle, the important ones bigger ---------- */
 function disc(x, y, r, title, pct, attrs, now, foot) {
   const Rr = r - 9, C = 2 * Math.PI * Rr, fs = Math.round(r * (r > 200 ? .165 : r > 120 ? .175 : .19)), l = wrap(title, r > 200 ? 17 : 14, 3), h = l.length;
@@ -71,7 +74,7 @@ function disc(x, y, r, title, pct, attrs, now, foot) {
 function goalsPage() {
   const W = wide(), Hc = innerHeight / unit() - 96, on = todayGoals(), all = S.projects.filter(p => p.status !== 'done').map((p, i) => ({ p, i })).sort((a, b) => b.p.size - a.p.size || a.i - b.i).map(x => x.p);
   const near = all.filter(p => p.link), free = all.filter(p => !p.link), out = [], rows = [];
-  const put = (p, x, y, r) => disc(x, y, r, p.title, isWatch(p) ? 0 : goalPct(p), `data-a="goal" data-id="${esc(p.id)}"`, on.has(p.id), isWatch(p) ? 'روزی نیم ساعت' : '');
+  const put = (p, x, y, r) => disc(x, y, r, p.title, isWatch(p) || p.forever ? 0 : goalPct(p), `data-a="goal" data-id="${esc(p.id)}"`, on.has(p.id), mood(p));
   const L = { 3: 140, 2: 128, 1: 108 }, F = { 3: 168, 2: 130, 1: 98 }, room = W - 890;
   for (const p of free) { const r = F[p.size], w = 2 * r + 44, last = rows.at(-1); if (last && last.w + w <= room) { last.l.push(p); last.w += w; last.r = Math.max(last.r, r); } else rows.push({ l: [p], w, r }); }
   const freeH = rows.reduce((a, x) => a + 2 * x.r + 50, 0), nearH = near.reduce((a, p) => a + 2 * L[p.size] + 50, 0), H = Math.max(Hc, freeH + 30, nearH + 30), py = Math.min(H / 2, Hc / 2), mid = !near.length && !free.length, px = mid ? W / 2 : W - 310;
@@ -96,13 +99,17 @@ function goalPage() {
     for (const [n, ph] of PATH.phases.entries()) { for (const s of ph.steps) l.push({ ref: 's:' + s.id, num: ++i, t: s.s, k: S.steps[s.id] ? 'ok' : s === cur ? 'cur' : 'n', a: `data-a="step" data-ref="s:${s.id}"` }); l.push({ ref: 'f:' + ph.id, k: 'flag', pass: pct(ph) === 100, t: `پایان مرحله‌ی ${fa(n + 1)}`, a: `data-a="step" data-ref="f:${ph.id}"` }); }
     body = field(l.map(n => n.pass ? { ...n, k: 'flagok' } : n), W, true); top = head(PATH.title, '٪' + fa(total()));
   } else {
-    const secs = p.parts.length ? p.parts : [{ t: '', road: p.kind === 'road' }], open = blockGoal(p) || curTask(p), all = p.tasks.length && p.tasks.every(t => t.done) && !isWatch(p) && p.status !== 'done';
+    const secs = p.parts.length ? p.parts : [{ t: '', road: p.kind === 'road' }], open = blockGoal(p) || curTask(p), all = p.tasks.length && p.tasks.every(t => t.done) && !isWatch(p) && !p.forever && p.status !== 'done';
+    const lit = Math.min(open?.part || 0, secs.length - 1), many = secs.length > 2, shown = partOpen[p.id] ?? lit;
     body = secs.map((s, k) => {
-      let i = 0; const l = p.tasks.filter(t => Math.min(t.part || 0, secs.length - 1) === k).map(t => ({ ref: `t:${p.id}:${t.id}`, num: s.road ? ++i : 0, t: t.t, k: t.slot ? 'add' : tDone(p, t) ? 'ok' : t === open ? 'cur' : 'n', a: `data-a="step" data-ref="t:${esc(p.id)}:${esc(t.id)}"` }));
+      const mine = p.tasks.filter(t => Math.min(t.part || 0, secs.length - 1) === k), n = mine.filter(t => t.done).length, fold = many && shown !== k;
+      const title = s.t ? `<h3 class="sec ${many ? 'fold' : ''}">${many ? `<button type="button" data-a="part" data-n="${k}" aria-expanded="${!fold}"><b>${esc(s.t)}</b><span>${mine.length && n === mine.length ? 'تموم شد' : `${fa(n)} از ${fa(mine.length)}`}</span></button>` : esc(s.t)}<button type="button" class="ib" data-a="partedit" data-id="${esc(p.id)}" data-n="${k}" aria-label="ویرایش ${esc(s.t)}" title="ویرایش">${ic('edit')}</button></h3>` : '';
+      if (fold) return title;
+      let i = 0; const l = mine.map(t => ({ ref: `t:${p.id}:${t.id}`, num: s.road ? ++i : 0, t: t.t, k: t.slot ? 'add' : tDone(p, t) ? 'ok' : t === open ? 'cur' : 'n', a: `data-a="step" data-ref="t:${esc(p.id)}:${esc(t.id)}"` }));
       l.push({ k: 'add', t: s.road ? 'قدم جدید' : 'کار جدید', a: `data-a="addstep" data-id="${esc(p.id)}" data-n="${k}"` });
-      return (s.t ? `<h3 class="sec">${esc(s.t)}</h3>` : '') + field(l, W, s.road, p.parts.length > 1);
-    }).join('');
-    top = head(p.title, isWatch(p) ? 'روزی نیم ساعت' : '٪' + fa(goalPct(p)), `${all ? `<button type="button" class="btn pri" data-a="gdone" data-id="${esc(p.id)}">این هدف تموم شد</button>` : ''}<button type="button" class="btn" data-a="proj" data-id="${esc(p.id)}">ویرایش</button>`);
+      return title + field(l, W, s.road, p.parts.length > 1);
+    }).join('') + (p.forever || p.parts.length ? `<button type="button" class="btn addp" data-a="partedit" data-id="${esc(p.id)}">+ بخش جدید</button>` : '');
+    top = head(p.title, mood(p) || '٪' + fa(goalPct(p)), `${all ? `<button type="button" class="btn pri" data-a="gdone" data-id="${esc(p.id)}">این هدف تموم شد</button>` : ''}<button type="button" class="btn" data-a="proj" data-id="${esc(p.id)}">ویرایش</button>`);
   }
   return `${top}<div class="inside ${side ? 'open' : ''}">${side}<div class="land">${body}</div></div>`;
 }
@@ -143,7 +150,7 @@ function ideaPage() {
     : `<h3>${x.s === 'goal' ? 'این ایده شد هدف.' : 'این یکی رو ول کردی.'}</h3>${x.s === 'goal' && P(x.p) ? `<button type="button" class="btn pri" data-a="goal" data-id="${esc(x.p)}">برو سر هدفش</button>` : ''}${x.s === 'drop' ? `<button type="button" class="btn" data-a="iback" ${id}>برگردون بین منتظرها</button>` : ''}`;
   return `<div class="gh"><button type="button" class="btn" data-a="${step ? 'planback' : 'go'}" data-v="ideas">برگشت</button><span class="sp"></span>${step ? '' : `<button type="button" class="btn" data-a="iname" ${id}>تغییر اسم</button>`}</div><div class="open"><div class="pg r">${label}${right}</div>${rings}<div class="pg l">${left}</div></div>`;
 }
-const newGoal = o => ({ id: uid(), route: Workers.home(), title: '', status: Workers.slots() ? 'doing' : 'next', due: '', note: '', touched: today(), tasks: [], kind: 'road', size: 2, link: false, parts: [], ...o });
+const newGoal = o => ({ id: uid(), route: Workers.home(), title: '', status: Workers.slots() ? 'doing' : 'next', due: '', note: '', touched: today(), tasks: [], kind: 'road', size: 2, link: false, forever: false, parts: [], ...o });
 const small = (title, form, body, ok) => open(`<form ${form}><h2 id="dlgT">${title}</h2>${body}<p class="err" role="alert"></p><div class="foot"><span class="sp"></span><button type="button" class="btn" data-a="close">بی‌خیال</button><button class="btn pri">${ok}</button></div></form>`);
 const goodUrl = u => { u = String(u || '').trim(); if (!u) return ''; try { const x = new URL(/^[a-z]+:\/\//i.test(u) ? u : 'https://' + u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch { return null; } };
 /* A finished step leaves the plan: today's worked block is closed, the rest move on to the next step. */
@@ -174,6 +181,12 @@ const BACT = {
   place(e) { small('کجا باید بری؟', `data-f="place" data-ref="${esc(e.ref)}"`, '<label class="f"><span>اسمش</span><input name="t" maxlength="120" required autocomplete="off"></label><label class="f"><span>اون‌جا چیکار کنی؟</span><input name="s" maxlength="160" autocomplete="off"></label><label class="f"><span>لینک، اگه داره</span><input name="u" maxlength="500" dir="ltr" autocomplete="off"></label>', 'اضافه کن'); },
   placedel(e) { const u = snap(), c = card(e.ref); c.go = c.go.filter(g => g.id !== e.id); c.k = c.k.filter(k => k !== e.id); commit(); toast('حذف شد.', u); },
   addstep(e) { small('چی اضافه بشه؟', `data-f="addstep" data-id="${esc(e.id)}" data-n="${esc(e.n)}"`, '<label class="f"><span>اسمش</span><input name="t" maxlength="300" required autocomplete="off"></label>', 'اضافه کن'); },
+  part(e) { const n = +e.n, cur = $('.sec [aria-expanded=true]')?.dataset.n; partOpen[goalId] = cur === e.n ? -1 : n; sel = ''; render(); },
+  partedit(e) {
+    const p = P(e.id), k = p.parts[e.n]; small(k ? 'ویرایش بخش' : 'بخش جدید', `data-f="part" data-id="${esc(e.id)}" data-n="${esc(e.n ?? '')}"`, `<label class="f"><span>اسمش</span><input name="t" value="${esc(k?.t || '')}" maxlength="120" required autocomplete="off"></label><label class="f"><span>کارهاش ترتیب داره؟</span><select name="road">${opt('1', 'آره، جاده', k?.road ?? true ? '1' : '')}${opt('', 'نه، آزاد', k?.road ?? true ? '1' : '')}</select></label>`, k ? 'ذخیره کن' : 'اضافه کن');
+    if (k && p.parts.length > 1) $('.foot', dlg).insertAdjacentHTML('afterbegin', `<button type="button" class="btn dan" data-a="partdel" data-id="${esc(e.id)}" data-n="${esc(e.n)}">پاک کردن بخش</button>`);
+  },
+  partdel(e) { const u = snap(), p = P(e.id), n = +e.n; p.tasks = p.tasks.filter(t => (t.part || 0) !== n); for (const t of p.tasks) if (t.part > n) t.part--; p.parts.splice(n, 1); delete partOpen[p.id]; sel = ''; close(); commit(); toast('این بخش پاک شد.', u); },
   worker(e) { workerBox(e.v); }, donelist() { doneList(); },
   shelf(e) { shelf = e.v; render(); }, idea(e) { ideaId = e.id; plan = null; view = 'idea'; render(); },
   newidea() { small('ایده‌ی جدید', 'data-f="idea"', '<label class="f"><span>بنویسش و برگرد سر کارت</span><input name="t" id="idea" maxlength="1000" required autocomplete="off"></label>', 'ثبت ایده'); $('#idea').focus(); },
@@ -206,5 +219,11 @@ const BFORM = {
   slot(f, x) { const t = f.get('t').trim(), it = item(x.ref); if (!t || !it) return; it.t.t = t; delete it.t.slot; it.p.touched = today(); commit(); },
   place(f, x) { const u = goodUrl(f.get('u')); if (u === null) return void ($('.err', dlg).textContent = 'این لینک درست نیست.'); const c = card(x.ref); if (c.go.length >= 20) return void ($('.err', dlg).textContent = 'بیست تا بسه.'); c.go.push({ id: uid(), t: f.get('t').trim() || 'لینک', s: f.get('s').trim(), u }); close(); commit(); },
   addstep(f, x) { const t = f.get('t').trim(), p = P(x.id); if (!t || !p) return; p.tasks.push({ id: uid(), t, done: false, part: +x.n || 0 }); p.touched = today(); close(); commit(); },
+  part(f, x) {
+    const p = P(x.id), t = f.get('t').trim(), road = !!f.get('road'); if (!t) return;
+    if (x.n !== '') Object.assign(p.parts[x.n], { t, road });
+    else { if (p.parts.length >= 30) return; if (!p.parts.length && p.tasks.length) p.parts.push({ t: 'کارها', road: p.kind === 'road' }); p.parts.push({ t, road }); partOpen[p.id] = p.parts.length - 1; }
+    p.touched = today(); close(); commit();
+  },
   iname(f, x) { const t = f.get('t').trim(); if (!t) return; S.ideas.find(i => i.id === x.id).t = t; close(); commit(); }
 };

@@ -89,7 +89,7 @@ const Chat = {
       hours_by_week: [-21, -14, -7, 0].map(n => ({ week: add(w, n), hours: hours(add(w, n)) })),
       work_hours_per_day: S.days.map((d, i) => ({ day: DAYS[i], hours: d.h, start: d.s })), routes: S.routes.map(r => ({ id: r.id, name: r.name, mode: r.mode, share_percent: r.share, done_by: r.who || undefined, hours_this_week: +(inWeek(w).filter(b => b.route === r.id).reduce((a, b) => a + worked(b), 0) / 60).toFixed(1) })),
       path: { starts: PATH.start, percent: total(), phases: PATH.phases.map(p => ({ title: p.title, latest_end: p.to, steps: p.steps.map(s => ({ step: s.t, done: S.steps[s.id] || false })) })) },
-      projects: S.projects.map(p => ({ id: p.id, route: p.route, title: p.title, status: p.status, deadline: p.due || null, note: p.note || undefined, last_touched: p.touched, tasks: p.tasks.map(t => ({ t: t.t, done: t.done, date: t.at })) })),
+      projects: S.projects.map(p => ({ id: p.id, route: p.route, title: p.title, status: p.status, deadline: p.due || null, ongoing_never_ends: p.forever || undefined, parts: p.parts.length ? p.parts.map(k => k.t) : undefined, note: p.note || undefined, last_touched: p.touched, tasks: p.tasks.map(t => ({ t: t.t, done: t.done, date: t.at })) })),
       parked_ideas: S.ideas.filter(x => x.s === 'wait').map(x => ({ idea: x.t, note: x.n || undefined, added: x.at })), dropped_ideas: S.ideas.filter(x => x.s === 'drop').slice(-20).map(x => x.t),
       step_notes: Object.entries(S.cards).filter(([, c]) => c.note).slice(-30).map(([k, c]) => ({ step: item(k)?.title, note: c.note.slice(0, 500) })),
       results: S.results.slice(-40).map(x => ({ what: x.t, conclusion: x.r || null, date: x.at })),
@@ -100,7 +100,7 @@ const Chat = {
 لحن: فارسی خودمونی و رفاقتی، رک، کوتاه. بدون مقدمه و دلگرمی الکی. هر خط رو با کلمه‌ی فارسی شروع کن.
 هر نقد یه دلیل مشخص از روی داده و یه قدم بعدی داشته باشه. اگه داره بهونه میاره یا اشتباه می‌کنه مستقیم بگو. فقط با دلیل خوب نظرت رو عوض کن. تعریف فقط وقتی حقشه و دقیق بگو چی خوبه.
 فقط به داده‌ی زیر تکیه کن. اگه چیزی توش نیست بگو نمی‌دونم. اگه مسیر هنوز شروع نشده یا هفته تازه شروع شده، کم بودن ساعت رو ایراد نگیر.
-توی این پلنر به پروژه‌ها می‌گیم «هدف». هدف در حال کار که ددلاین نداره رو یادآوری کن.
+توی این پلنر به پروژه‌ها می‌گیم «هدف». هدف در حال کار که ددلاین نداره رو یادآوری کن، مگه همیشگی باشه (ongoing_never_ends)؛ اون هیچ‌وقت تموم نمی‌شه و درصد نداره، فقط کارهاش تموم می‌شن.
 ساعت به‌تنهایی مدرک نیست؛ دنبال چیز ساخته‌شده باش. مسیر یا ابزار تازه پیشنهاد نده مگه یکی از سه مسیر فعال بیرون بره.
 شناسه‌ها و اسم فیلدها رو توی جواب ننویس. تاریخ رو شمسی یا با اسم روز بگو. جواب معمولاً زیر ۱۲۰ کلمه باشه.
 اگه تغییر توی برنامه لازمه یا خواسته، ابزار propose_changes رو صدا بزن. تغییر فقط بعد از تأیید خودش انجام می‌شه، پس نگو انجامش دادم.

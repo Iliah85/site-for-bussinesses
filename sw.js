@@ -1,5 +1,5 @@
 /* Network first, so a new version shows up on the next open; the cache keeps the app working offline. */
-const CACHE = 'hemo-studio-11';
+const CACHE = 'hemo-studio-12';
 const FILES = ['./', 'app.css', 'path.js', 'board.js', 'cloud.js', 'link.js', 'workers.js', 'app.js', 'manifest.webmanifest', 'icons/h-192.png', 'icons/h-512.png',
   'fonts/estedad-arabic-wght-normal.woff2', 'fonts/estedad-latin-wght-normal.woff2', 'fonts/handjet-arabic-wght-normal.woff2', 'fonts/handjet-latin-wght-normal.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

@@ -58,8 +58,8 @@ function clean(x) {
   const rs = arr(x.routes).map((r, i) => ({ id: sid(r.id), name: str(r.name, 80) || 'مسیر', mode: MODE[r.mode] ? r.mode : 'later', share: num(r.share, 0, 100, 0), who: str(r.who, 60), c: num(r.c, 1, COLORS, i % COLORS + 1) }));
   if (rs.length) f.routes = rs;
   const has = id => f.routes.some(r => r.id === id), rid = id => has(id) ? id : f.routes[0].id;
-  f.projects = arr(x.projects).map(p => ({ id: sid(p.id), route: rid(p.route), title: str(p.title) || 'هدف', status: ST[p.status] ? p.status : 'idea', due: isD(p.due) ? p.due : '', note: str(p.note, 2000), touched: isD(p.touched) ? p.touched : today(), tasks: arr(p.tasks).map(t => ({ id: sid(t.id), t: str(t.t), done: !!t.done, ...(t.done && isD(t.at) ? { at: t.at } : {}), ...(t.part ? { part: num(t.part, 0, 9, 0) } : {}), ...(t.slot && !t.done ? { slot: true } : {}) })),
-    kind: p.kind === 'free' ? 'free' : 'road', size: num(p.size, 1, 3, p.status === 'doing' ? 2 : 1), link: p.link === undefined ? p.route === 'client' || p.route === 'teach' : !!p.link, parts: arr(p.parts).slice(0, 10).map(k => ({ t: str(k.t, 120), road: !!k.road })) }));
+  f.projects = arr(x.projects).map(p => ({ id: sid(p.id), route: rid(p.route), title: str(p.title) || 'هدف', status: ST[p.status] ? p.status : 'idea', due: isD(p.due) ? p.due : '', note: str(p.note, 2000), touched: isD(p.touched) ? p.touched : today(), tasks: arr(p.tasks).map(t => ({ id: sid(t.id), t: str(t.t), done: !!t.done, ...(t.done && isD(t.at) ? { at: t.at } : {}), ...(t.part ? { part: num(t.part, 0, 29, 0) } : {}), ...(t.slot && !t.done ? { slot: true } : {}) })),
+    kind: p.kind === 'free' ? 'free' : 'road', size: num(p.size, 1, 3, p.status === 'doing' ? 2 : 1), link: p.link === undefined ? p.route === 'client' || p.route === 'teach' : !!p.link, forever: !!p.forever, parts: arr(p.parts).slice(0, 30).map(k => ({ t: str(k.t, 120), road: !!k.road })) }));
   f.ideas = arr(x.ideas).slice(-500).map(i => ({ id: sid(i.id), t: str(i.t, 1000), at: isD(i.at) ? i.at : today(), s: i.s === 'goal' || i.s === 'drop' ? i.s : 'wait', n: str(i.n, 4000), ...(i.p ? { p: sid(i.p) } : {}) }));
   f.results = arr(x.results).slice(-500).map(r => ({ id: sid(r.id), at: isD(r.at) ? r.at : today(), t: str(r.t), r: str(r.r, 2000), src: r.src ? sid(r.src) : '' }));
   f.blocks = arr(x.blocks).filter(b => isD(b.d)).map(b => ({ id: sid(b.id), d: b.d, s: num(b.s, 0, 1435, 960), m: num(b.m, 15, 720, 60), route: rid(b.route), title: str(b.title), auto: !!b.auto, done: !!b.done, log: num(b.log, 0, 1440, 0), full: !!b.full, ref: b.ref === undefined ? refOf(str(b.title), f.projects) : /^[st](:[\w-]+){1,2}$/.test(b.ref) ? b.ref : '' }));
@@ -262,35 +262,43 @@ const jdn = d => +JDn.format(dt(d)).replace(/[۰-۹]/g, x => '۰۱۲۳۴۵۶۷۸
 function months(due) { const o = []; let d = due && due < today() ? due : today(); const end = add(today(), 540); while (d <= end) { const k = jk(d); if (o.at(-1)?.k !== k) o.push({ k, t: k }); d = add(d, 1); } return o; }
 function dueFrom(k, day) { if (!k) return ''; let d = add(today(), -800), hit = ''; const end = add(today(), 580); while (d <= end) { if (jk(d) === k) { hit = d; if (jdn(d) === day) return d; } else if (hit) return hit; d = add(d, 1); } return hit; }
 function projForm(id, r) {
-  const p = P(id) || { id: '', route: r || active().find(x => x.id !== 'learn')?.id || S.routes[0].id, title: '', status: 'next', due: '', note: '', tasks: [], kind: 'road', size: 1, link: false, parts: [] };
+  const p = P(id) || { id: '', route: r || active().find(x => x.id !== 'learn')?.id || S.routes[0].id, title: '', status: 'next', due: '', note: '', tasks: [], kind: 'road', size: 1, link: false, forever: false, parts: [] };
   open(`<form data-f="proj" data-id="${esc(p.id)}"><h2 id="dlgT">${p.id ? 'ویرایش هدف' : 'هدف جدید'}</h2>
     <label class="f"><span>به چی می‌خوای برسی؟</span><input name="title" value="${esc(p.title)}" maxlength="300" required autocomplete="off"></label>
     <div class="two"><label class="f"><span>مسیر</span><select name="route">${S.routes.map(x => opt(x.id, x.name, p.route)).join('')}</select></label><label class="f"><span>وضعیت</span><select name="status">${Object.entries(ST).map(([k, t]) => opt(k, t, p.status)).join('')}</select></label></div>
     <div class="two"><label class="f"><span>چقدر مهمه؟</span><select name="size">${[['1', 'معمولی'], ['2', 'مهم'], ['3', 'خیلی مهم']].map(([k, t]) => opt(k, t, String(p.size))).join('')}</select></label>${p.parts.length ? '' : `<label class="f"><span>قدم‌هاش ترتیب داره؟</span><select name="kind">${opt('road', 'آره، جاده', p.kind)}${opt('free', 'نه، آزاد', p.kind)}</select></label>`}</div>
+    <label class="f"><span>یه روزی تموم می‌شه؟</span><select name="forever">${opt('', 'آره، خط پایان داره', p.forever ? '1' : '')}${opt('1', 'نه، همیشگیه', p.forever ? '1' : '')}</select></label>
     <label class="ck"><input type="checkbox" class="chk" name="link" ${p.link ? 'checked' : ''}><span>وصل به مسیر یک‌ساله</span></label>
     <label class="f"><span>توضیح کوتاه</span><input name="note" value="${esc(p.note)}" maxlength="2000" autocomplete="off"></label>
     <div class="two"><label class="f"><span>ددلاین، ماه</span><select name="dm">${opt('', 'بدون ددلاین', p.due ? '-' : '')}${months(p.due).map(m => opt(m.k, m.t, p.due && jk(p.due))).join('')}</select></label><label class="f"><span>روز</span><select name="dd">${Array.from({ length: 31 }, (_, i) => opt(String(i + 1), fa(i + 1), String(p.due ? jdn(p.due) : 30))).join('')}</select></label></div>
     <label class="f"><span>قدم‌ها، هر خط یکی</span><textarea name="tasks" rows="6">${esc(p.tasks.map(t => t.t).join('\n'))}</textarea></label>
-    <p class="err" role="alert"></p><div class="foot">${p.id ? `<button type="button" class="btn dan" data-a="pdel" data-id="${esc(p.id)}">حذف</button>` : ''}<span class="sp"></span><button type="button" class="btn quiet" data-a="close">بی‌خیال</button><button class="btn pri">${p.id ? 'ذخیره کن' : 'اضافه کن'}</button></div></form>`);
+    <p class="err" role="alert"></p><div class="foot">${p.id ? `<button type="button" class="btn dan" data-a="pdel" data-id="${esc(p.id)}">پاک کردن هدف</button>` : ''}<span class="sp"></span><button type="button" class="btn quiet" data-a="close">بی‌خیال</button><button class="btn pri">${p.id ? 'ذخیره کن' : 'اضافه کن'}</button></div></form>`);
 }
 let draft;
 function timeForm(keep) {
+  const at = keep ? dlg.scrollTop : 0;
   if (!keep) draft = { routes: structuredClone(S.routes), days: structuredClone(S.days) };
-  open(`<form data-f="time"><h2 id="dlgT">تنظیم وقت</h2><h3>سهم هر مسیر</h3><p class="muted">مثل پالت رنگ: یکی ۶۰، یکی ۳۰، یکی ۱۰. جمع مسیرهای فعال باید ۱۰۰ بشه. نظارت همیشه روزی نیم ساعته و بقیه‌ی وقت بین مسیرهای خودت تقسیم می‌شه.</p><div id="tpal"></div>
+  open(`<form data-f="time"><h2 id="dlgT">تنظیم وقت</h2><h3>سهم هر مسیر</h3><div id="tpal"></div>
     ${draft.routes.map((r, i) => `<div class="rrow"><input class="nm" data-r="${i}" data-k="name" value="${esc(r.name)}" aria-label="اسم مسیر" maxlength="80" required><select data-r="${i}" data-k="mode" aria-label="حالت ${esc(r.name)}">${Object.entries(MODE).map(([k, t]) => opt(k, t, r.mode)).join('')}</select>
       <input type="number" inputmode="numeric" min="0" max="100" step="5" data-r="${i}" data-k="share" value="${r.mode === 'later' ? 0 : r.share}" aria-label="درصد ${esc(r.name)}" ${r.mode === 'later' ? 'disabled' : ''}><button type="button" class="ib" data-a="rdel" data-i="${i}" aria-label="حذف ${esc(r.name)}" title="حذف مسیر">${ic('x')}</button>
       ${r.mode === 'watch' ? `<input class="who" data-r="${i}" data-k="who" value="${esc(r.who)}" placeholder="کی انجامش می‌ده؟" aria-label="مجری ${esc(r.name)}" maxlength="60">` : ''}</div>`).join('')}
-    <div class="seg3"><button type="button" class="btn" data-a="radd">${ic('plus')}مسیر جدید</button><button type="button" class="btn" data-a="norm">جمع رو ۱۰۰ کن</button></div>
+    <div class="seg3"><button type="button" class="btn" data-a="radd">${ic('plus')}مسیر جدید</button></div>
     <h3>ساعت کار هر روز</h3><p class="muted" id="tsum"></p><div class="seg3">${LEVELS.map(([v, t]) => `<button type="button" class="btn" data-a="preset" data-v="${v}">${fa(v)} ساعت، ${t}</button>`).join('')}</div>
     ${draft.days.map((d, i) => `<div class="drow"><b>${DAYS[i]}</b><select data-d="${i}" data-k="h" aria-label="چند ساعت ${DAYS[i]}">${Array.from({ length: 21 }, (_, n) => n / 2).concat(d.h > 10 ? d.h : []).map(h => `<option value="${h}" ${h === d.h ? 'selected' : ''}>${h ? `${fa(h)} ساعت` : 'استراحت'}</option>`).join('')}</select><select data-d="${i}" data-k="s" aria-label="شروع ${DAYS[i]}" ${d.h ? '' : 'disabled'}>${times(d.s, 30).replace(/>(?=[۰-۹])/g, '>از ')}</select></div>`).join('')}
     <p class="err" role="alert"></p><div class="foot"><span class="sp"></span><button type="button" class="btn quiet" data-a="close">بی‌خیال</button><button class="btn pri">ذخیره کن و هفته رو بچین</button></div></form>`);
-  timeSum();
+  timeSum(); dlg.scrollTop = at;
+}
+/* Shares always add up to 100: the one that was changed keeps its number, the others give or take in proportion. */
+function balance(r) {
+  const o = draft.routes.filter(x => x !== r && x.mode !== 'later'); if (r.mode === 'later') r.share = 0; else r.share = o.length ? Math.min(100 - 5 * o.length, Math.max(5, r.share)) : 100;
+  if (!o.length) return; const left = 100 - r.share, s = o.reduce((a, x) => a + x.share, 0); for (const x of o) x.share = Math.max(5, Math.round((s ? x.share / s : 1 / o.length) * left / 5) * 5);
+  for (let d = left - o.reduce((a, x) => a + x.share, 0), g = 0; d && g < 50; g++) { const top = o.reduce((a, x) => x.share > a.share ? x : a), k = Math.max(-(top.share - 5), d); top.share += k; d -= k; if (!k) break; }
 }
 function timeSum() {
-  const on = draft.routes.filter(r => r.mode !== 'later'), sum = on.reduce((a, r) => a + r.share, 0), h = draft.days.reduce((a, d) => a + d.h, 0);
-  $('#tpal').innerHTML = `<div class="pal">${on.filter(r => r.share > 0).map(r => `<div style="--c:var(--r${r.c});--t:var(--t${r.c});flex:${r.share}">${fa(r.share)}٪</div>`).join('')}</div>`;
+  const on = draft.routes.filter(r => r.mode !== 'later'), sum = on.reduce((a, r) => a + r.share, 0), h = draft.days.reduce((a, d) => a + d.h, 0), days = draft.days.filter(d => d.h).length, watch = on.filter(r => r.mode === 'watch').length * days * WATCH / 60, mine = on.filter(r => r.mode === 'me').reduce((a, r) => a + r.share, 0) || 1;
+  $('#tpal').innerHTML = `<div class="pal">${on.filter(r => r.share > 0).map(r => `<div style="--c:var(--r${r.c});--t:var(--t${r.c});flex:${r.share}" title="${esc(r.name)}">${hrs(r.mode === 'watch' ? Math.min(h, days * WATCH / 60) * 60 : Math.max(0, h - watch) * 60 * r.share / mine)} ساعت</div>`).join('')}</div>`;
   $('#tsum').textContent = `جمعش می‌شه ${fa(h)} ساعت در هفته. کارها از ساعت شروع، با ۱۵ دقیقه استراحت بینشون چیده می‌شن.`;
-  $('.err', dlg).textContent = sum !== 100 ? `جمع سهم‌ها الان ${fa(sum)}٪ شده.` : on.filter(r => r.share > 0).length > 3 ? 'بیشتر از سه مسیر فعال داری. یکیش رو بذار برای بعد.' : '';
+  $('.err', dlg).textContent = sum !== 100 ? `جمع سهم‌ها الان ${fa(sum)}٪ شده.` : on.filter(r => r.mode === 'me' && r.share > 0).length > 3 ? 'بیشتر از سه مسیر برای خودت داری. یکیش رو بذار برای بعد.' : '';
   return sum;
 }
 function rebuild() { const w = wkOf(today()); for (const x of Object.keys(S.filled)) if (x >= w) arrange(x); ensure(); }
@@ -302,7 +310,7 @@ function moreMenu() {
     <div class="foot"><span class="sp"></span><button type="button" class="btn" data-a="close">بستن</button></div></div>`);
 }
 function helpBox() {
-  const l = [['هدف‌ها', 'هر دایره یه هدفه. بزرگ‌تر یعنی مهم‌تر، «امروز» یعنی امروز کارش چیده شده.'], ['قدم', 'روی هدف بزن، بعد روی قدم. تایمر، لینک‌ها و یادداشتش همون‌جا باز می‌شن.'], ['هفته', 'خودش چیده می‌شه. کارها رو با ماوس بکش و جابه‌جا کن.'], ['ایده‌ها', 'فکر تازه رو با «+ ایده» بنویس. بعداً یا هدفش کن یا ولش کن.'], ['صورتک‌ها', 'یه پیشنهاد دارن. تا جواب ندی چیزی عوض نمی‌شه.']];
+  const l = [['هدف‌ها', 'هر دایره یه هدفه. بزرگ‌تر یعنی مهم‌تر، «امروز» یعنی امروز کارش چیده شده.'], ['همیشگی', 'هدفی که خط پایان نداره. درصد نداره و کارهاش بخش‌بخشه؛ هر وقت خواستی بخش تازه بهش بده.'], ['قدم', 'روی هدف بزن، بعد روی قدم. تایمر، لینک‌ها و یادداشتش همون‌جا باز می‌شن.'], ['هفته', 'خودش چیده می‌شه. کارها رو با ماوس بکش و جابه‌جا کن.'], ['ایده‌ها', 'فکر تازه رو با «+ ایده» بنویس. بعداً یا هدفش کن یا ولش کن.'], ['صورتک‌ها', 'یه پیشنهاد دارن. تا جواب ندی چیزی عوض نمی‌شه.']];
   open(`<div class="in"><h2 id="dlgT">هر بخش چیکار می‌کنه؟</h2><dl class="help">${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><div class="foot"><span class="sp"></span><button type="button" class="btn pri" data-a="close">بستن</button></div></div>`);
 }
 function briefForm() {
@@ -347,16 +355,12 @@ const ACT = {
   wk(e) { week = +e.n ? add(week, +e.n) : wkOf(today()); render(); }, 
   arrange(e) { const u = snap(); arrange(e.w); commit(); toast('هفته از نو چیده شد. چیزهایی که خودت گذاشتی سر جاشونن.', u); },
   mix() { const u = snap(), m = curPhase().mix; for (const r of S.routes) { r.share = m[r.id] || 0; r.mode = m[r.id] ? (r.id === 'watch' ? 'watch' : 'me') : 'later'; } rebuild(); commit(); toast('سهم‌بندی این مرحله چیده شد.', u); },
-  proj(e) { projForm(e.id, e.r); }, pdel(e) { const u = snap(); S.projects = S.projects.filter(p => p.id !== e.id); close(); commit(); toast('هدف حذف شد.', u); },
+  proj(e) { projForm(e.id, e.r); }, pdel(e) { const u = snap(); S.projects = S.projects.filter(p => p.id !== e.id); for (const b of S.blocks) if (b.ref.startsWith(`t:${e.id}:`) && !b.done && b.d >= today()) { b.ref = ''; b.auto = true; } view = 'work'; close(); commit(); toast('هدف پاک شد.', u); },
   undo() { if (undoS) { S = clean(JSON.parse(undoS)); undoS = null; close(); save(); render(); toast('برگشت سر جاش.'); } },
   lateclear() { const u = snap(), d = today(); S.blocks = S.blocks.filter(b => b.done || b.d >= d || spent(b) >= 1); close(); commit(); toast('جا مونده‌ها حذف شدن.', u); },
   preset(e) { draft.days.forEach((d, i) => d.h = PRESET[e.v][i]); timeForm(true); },
   radd() { const used = draft.routes.map(r => r.c); draft.routes.push({ id: uid(), name: 'مسیر جدید', mode: 'later', share: 0, who: '', c: [1, 2, 3, 4, 5, 6].find(c => !used.includes(c)) || draft.routes.length % COLORS + 1 }); timeForm(true); },
-  rdel(e) { const r = draft.routes[e.i]; if (draft.routes.length < 2 || r.id === 'learn') return void ($('.err', dlg).textContent = 'این مسیر به قدم‌های یک‌ساله وصله. به جای حذف، بذارش برای بعد.'); if (S.projects.some(p => p.route === r.id) || S.blocks.some(b => b.route === r.id && b.done)) return void ($('.err', dlg).textContent = `«${r.name}» هدف یا ساعت ثبت‌شده داره. به جای حذف، بذارش برای بعد.`); draft.routes.splice(e.i, 1); timeForm(true); },
-  norm() {
-    const on = draft.routes.filter(r => r.mode !== 'later'), s = on.reduce((a, r) => a + r.share, 0); if (!on.length) return;
-    on.forEach(r => r.share = s ? Math.round(r.share / s * 20) * 5 : Math.floor(20 / on.length) * 5); const top = on.reduce((a, r) => r.share > a.share ? r : a); top.share += 100 - on.reduce((a, r) => a + r.share, 0); timeForm(true);
-  },
+  rdel(e) { const r = draft.routes[e.i]; if (draft.routes.length < 2 || r.id === 'learn') return void ($('.err', dlg).textContent = 'این مسیر به قدم‌های یک‌ساله وصله. به جای حذف، بذارش برای بعد.'); if (S.projects.some(p => p.route === r.id) || S.blocks.some(b => b.route === r.id && b.done)) return void ($('.err', dlg).textContent = `«${r.name}» هدف یا ساعت ثبت‌شده داره. به جای حذف، بذارش برای بعد.`); draft.routes.splice(e.i, 1); const f1 = draft.routes.find(r => r.mode !== 'later'); if (f1) balance(f1); timeForm(true); },
   async copy() { try { await navigator.clipboard.writeText(status()); close(); toast('کپی شد. حالا توی چت بچسبونش.'); } catch { open(`<div class="in"><h2 id="dlgT">وضعیت</h2><textarea rows="12" readonly>${esc(status())}</textarea><div class="foot"><span class="sp"></span><button type="button" class="btn" data-a="close">بستن</button></div></div>`); } },
   async export() { const text = JSON.stringify({ app: KEY, ...S }, null, 1), name = `hemo-studio-${today()}.json`; if (Cloud.download) { close(); return Cloud.download(name, text).then(() => toast('فایل پشتیبان دانلود شد.'), () => toast('فایل ذخیره نشد.')); } const a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1e4); close(); toast('فایل پشتیبان دانلود شد.'); },
   import() { $('#file').click(); },
@@ -367,7 +371,7 @@ document.addEventListener('change', e => {
   const t = e.target, x = t.dataset;
   if (x.c === 'done') { const u = snap(), b = B(x.id); mark(b, t.checked); commit(); if (dlg.open) lateList(); if (t.checked) toast(`ثبت شد: ${dur(worked(b))}`, u); }
   if (x.c === 'place') { const c = card(x.ref); c.k = c.k.filter(k => k !== x.id); if (t.checked) c.k.push(x.id); save(); }
-  if (x.r !== undefined && x.k) { const r = draft.routes[x.r]; r[x.k] = x.k === 'share' ? Math.min(100, Math.max(0, Math.round(+t.value) || 0)) : t.value; if (x.k === 'mode') { if (r.mode === 'later') r.share = 0; timeForm(true); } else timeSum(); }
+  if (x.r !== undefined && x.k) { const r = draft.routes[x.r]; r[x.k] = x.k === 'share' ? Math.min(100, Math.max(0, Math.round(+t.value) || 0)) : t.value; if (x.k === 'mode' && r.mode !== 'later' && !r.share) r.share = 10; if (x.k === 'mode' || x.k === 'share') { balance(r); timeForm(true); } else timeSum(); }
   if (x.d !== undefined && x.k) { const d = draft.days[x.d]; d[x.k] = x.k === 'h' ? +t.value : t.value; if (x.k === 'h') timeForm(true); }
 });
 document.addEventListener('input', e => {
@@ -375,7 +379,7 @@ document.addEventListener('input', e => {
   if (x.note) { card(x.ref || x.note).note = v; save(); }
   if (x.idea) { S.ideas.find(i => i.id === x.idea).n = v; save(); }
   if (x.plan !== undefined && plan) plan.l[x.plan] = v;
-  if (x.k === 'share') { draft.routes[x.r].share = Math.min(100, Math.max(0, Math.round(+e.target.value) || 0)); timeSum(); } });
+ });
 Object.assign(ACT, {
   res(e) { resForm(e.id); }, rdelete(e) { const u = snap(); S.results = S.results.filter(x => x.id !== e.id); close(); commit(); toast('حذف شد.', u); },
   idrop(e) { const u = snap(); S.ideas.find(x => x.id === e.id).s = 'drop'; view = 'ideas'; commit(); toast('ول شد.', u); }, iback(e) { S.ideas.find(x => x.id === e.id).s = 'wait'; shelf = 'wait'; commit(); },
@@ -405,7 +409,7 @@ const FORM = {
     if (f.get('status') === 'doing' && p?.status !== 'doing' && mine && doingMine(S, x.id) >= 3) return void ($('.err', dlg).textContent = 'الان سه تا هدف در حال کار داری. اول یکی رو تموم کن، یا این رو بذار «بعدی».');
     if (!p) S.projects.push(p = newGoal({}));
     const old = [...p.tasks]; let part = 0; p.tasks = f.get('tasks').split('\n').map(t => t.trim().slice(0, 300)).filter(Boolean).map(t => { const i = old.findIndex(o => o.t === t); const k = i < 0 ? { id: uid(), t, done: false, part } : old.splice(i, 1)[0]; part = k.part || 0; return k; });
-    Object.assign(p, { title, route: f.get('route'), status: f.get('status'), due: dueFrom(f.get('dm'), +f.get('dd')), note: f.get('note').trim(), size: +f.get('size'), kind: f.get('kind') || p.kind, link: !!f.get('link'), touched: today() }); close(); commit();
+    Object.assign(p, { title, route: f.get('route'), status: f.get('status'), due: dueFrom(f.get('dm'), +f.get('dd')), note: f.get('note').trim(), size: +f.get('size'), kind: f.get('kind') || p.kind, forever: !!f.get('forever'), link: !!f.get('link'), touched: today() }); close(); commit();
   },
   brief(f) { const u = snap(); S.brief = f.get('t').trim(); close(); commit(); toast('ذخیره شد.', u); },
   idea(f, x) { const t = f.get('t').trim(); if (!t) return; S.ideas.push({ id: uid(), t, at: today(), s: 'wait', n: '' }); close(); commit(); const b = S.run && B(S.run.id); toast(b ? `رفت کنار. برگرد سر «${b.title}».` : 'رفت کنار.'); },
@@ -416,18 +420,25 @@ const FORM = {
   time() { if (timeSum() !== 100) return; const u = snap(); S.routes = structuredClone(draft.routes).map(r => ({ ...r, name: r.name.trim() || 'مسیر' })); S.blocks = S.blocks.filter(b => S.routes.some(r => r.id === b.route)); S.days = structuredClone(draft.days); rebuild(); close(); commit(); toast('ذخیره شد و هفته از نو چیده شد.', u); }
 };
 document.addEventListener('submit', e => { e.preventDefault(); FORM[e.target.dataset.f]?.(new FormData(e.target), e.target.dataset); });
+/* The time setup that belongs to those goals. Routes of the file replace the old split, "gone" ones hand their goals and blocks over, own extra routes wait. */
+function shares(x) {
+  if (!Array.isArray(x.routes) || !x.routes.some(r => r?.share)) return; const f = clean({ routes: x.routes, days: x.days }), gone = x.gone || {};
+  for (const o of [...S.projects, ...S.blocks]) if (gone[o.route]) o.route = gone[o.route];
+  S.routes = [...f.routes.map(r => ({ ...r, who: S.routes.find(o => o.id === r.id)?.who || r.who })), ...S.routes.filter(o => !gone[o.id] && !f.routes.some(r => r.id === o.id)).map(o => ({ ...o, mode: 'later', share: 0 }))];
+  if (Array.isArray(x.days)) S.days = f.days;
+}
 /* Goals of a starter file. A goal that is still in the shape an older starter file gave it (its title is in "was") gets the new shape:
    done steps and steps the user added stay, "takes" folds other old goals into it, "drops" are old untouched steps that are no longer wanted. */
 function starter(x) {
-  const raw = (x.projects || []).filter(p => p && typeof p === 'object'), list = clean({ routes: S.routes, projects: raw }).projects, map = {}; let fresh1 = 0, better = 0;
+  const raw = (x.projects || []).filter(p => p && typeof p === 'object'), list = clean({ routes: x.routes?.some(r => r?.share) ? x.routes : S.routes, projects: raw }).projects, map = {}; let fresh1 = 0, better = 0;
   list.forEach((n, i) => {
-    const { was = [], takes = [], drops = [], mark } = raw[i], o = P(n.id) || S.projects.find(p => p.title.trim() === n.title.trim() || was.includes(p.title.trim()));
+    const { was = [], takes = [], drops = [], mark, rest = 0 } = raw[i], o = P(n.id) || S.projects.find(p => p.title.trim() === n.title.trim() || was.includes(p.title.trim()));
     if (!o) { S.projects.push(n); fresh1++; return; }
-    if (!was.includes(o.title.trim()) || o.parts.length || o.status === 'done' || o.tasks.some(t => t.id === mark)) return;
+    if (!was.includes(o.title.trim()) || o.status === 'done' || o.tasks.some(t => t.id === mark)) return;
     const from = takes.map(P).filter(p => p && p !== o && p.status !== 'done'), old = [o, ...from].flatMap(p => p.tasks.map(t => ({ p: p.id, t }))).filter(({ t }) => t.done || !drops.includes(t.id));
-    o.tasks = n.tasks.map(t => { const k = old.findIndex(q => q.t.id === t.id || q.t.t === t.t); if (k < 0) return t; const q = old.splice(k, 1)[0]; map[`t:${n.id}:${t.id}`] = `t:${o.id}:${q.t.id}`; map[`t:${q.p}:${q.t.id}`] = `t:${o.id}:${q.t.id}`; return { ...t, id: q.t.id, done: q.t.done, ...(q.t.at && { at: q.t.at }) }; });
-    for (const q of old) { o.tasks.push(q.t); map[`t:${q.p}:${q.t.id}`] = `t:${o.id}:${q.t.id}`; }
-    for (const k of ['title', 'note', 'route', 'status', 'kind', 'size', 'link', 'parts']) o[k] = n[k]; o.touched = today();
+    o.tasks = n.tasks.map(t => { const k = old.findIndex(q => q.t.id === t.id || q.t.t === t.t); if (k < 0) return t; const q = old.splice(k, 1)[0]; map[`t:${n.id}:${t.id}`] = `t:${o.id}:${q.t.id}`; map[`t:${q.p}:${q.t.id}`] = `t:${o.id}:${q.t.id}`; if (t.slot && !q.t.t.startsWith(t.t)) return { ...q.t, ...(t.part && { part: t.part }) }; return { ...t, id: q.t.id, done: q.t.done, ...(q.t.at && { at: q.t.at }) }; });
+    for (const q of old) { o.tasks.push({ ...q.t, part: rest }); map[`t:${q.p}:${q.t.id}`] = `t:${o.id}:${q.t.id}`; }
+    for (const k of ['title', 'note', 'route', 'status', 'kind', 'size', 'link', 'forever', 'parts']) o[k] = n[k]; o.touched = today();
     S.projects = S.projects.filter(p => !from.includes(p)); for (const d of S.ideas) if (from.some(p => p.id === d.p)) d.p = o.id;
     for (const b of S.blocks) if (map[b.ref]) b.ref = map[b.ref]; for (const [k, v] of Object.entries(map)) if (k !== v && S.cards[k]) { S.cards[v] ||= S.cards[k]; delete S.cards[k]; }
     better++;
@@ -440,10 +451,9 @@ $('#file').addEventListener('change', async e => {
   if (x?.app !== KEY) return toast('این فایل مال همو استودیو نیست.');
   const u = snap();
   if (x.start) { /* a starter file only adds what is missing, and brings goals from an older starter file into their new shape */
-    for (const r of x.routes || []) { const o = S.routes.find(k => k.id === r.id); if (o) { if (r.name) o.name = String(r.name).slice(0, 80); if (r.who && !o.who) o.who = String(r.who).slice(0, 60); } }
     for (const k of ['ideas', 'results']) S[k].push(...clean({ [k]: x[k] })[k].filter(i => !S[k].some(o => o.id === i.id || o.t.trim() === i.t.trim())));
     if (!S.brief) S.brief = clean({ brief: x.brief }).brief;
-    const [fresh1, better, map] = starter(x); if (fresh1 || better) rebuild();
+    const [fresh1, better, map] = starter(x); if (fresh1 || better) { shares(x); rebuild(); }
     for (const [k, c] of Object.entries(clean({ cards: x.cards }).cards)) { const ref = map[k] || k; if (item(ref) && !S.cards[ref]) S.cards[ref] = c; }
     goalId = 'path'; sel = ''; view = 'work'; close(); commit(); toast(better ? 'هدف‌هات به‌روز شدن.' : fresh1 ? `پر شد: ${fa(fresh1)} هدف و ${fa(waiting().length)} ایده داری.` : 'همه‌ی این‌ها رو از قبل داشتی.', u);
   } else { S = clean(x); ensure(); close(); commit(); toast('پشتیبان باز شد.', u); }

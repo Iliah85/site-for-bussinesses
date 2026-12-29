@@ -57,9 +57,10 @@ const Workers = {
       const id = `data-id="${esc(p.id)}"`, t = esc(p.title), watch = R(p.route).mode === 'watch';
       if (!p.tasks.length) l.push(['s-' + p.id, `«${t}» در حال کاره ولی یه قدم هم نداره، برای همین تو برنامه گم می‌شه. قدم‌های اولش رو من بنویسم؟`, [['wsteps', 'pri', 'بنویس', id], ['proj', '', 'خودم می‌نویسم', id], ['wlater', '', 'بذارش برای بعد', id]]]);
       else if (asleep(p)) l.push(['a-' + p.id, `«${t}» ${fa(diff(p.touched, today()))} روزه دست نخورده. زنده‌ست یا بره برای بعد؟`, [['walive', 'pri', 'زنده‌ست', id], ['wlater', '', 'بره برای بعد', id]]]);
-      else if (!p.due && !watch) l.push(['d-' + p.id, `«${t}» ددلاین نداره. کی تمومش کنی؟`, [['wdue', 'pri', 'دو هفته', `${id} data-n="14"`], ['wdue', '', 'یه ماه', `${id} data-n="30"`], ['proj', '', 'خودم می‌ذارم', id], ['whush', 'quiet', 'بعداً', `data-k="d-${esc(p.id)}" data-n="7"`]]]);
+      else if (p.forever && !watch && !curTask(p)) l.push(['n-' + p.id, `«${t}» کار باز نداره. بعدیش چیه؟`, [['addstep', 'pri', 'می‌نویسم', `${id} data-n="${Math.max(0, p.parts.length - 1)}"`], ['whush', 'quiet', 'بعداً', `data-k="n-${esc(p.id)}" data-n="7"`]]]);
+      else if (!p.due && !watch && !p.forever) l.push(['d-' + p.id, `«${t}» ددلاین نداره. کی تمومش کنی؟`, [['wdue', 'pri', 'دو هفته', `${id} data-n="14"`], ['wdue', '', 'یه ماه', `${id} data-n="30"`], ['proj', '', 'خودم می‌ذارم', id], ['whush', 'quiet', 'بعداً', `data-k="d-${esc(p.id)}" data-n="7"`]]]);
     }
-    return l.sort((a, b) => 'sad'.indexOf(a[0][0]) - 'sad'.indexOf(b[0][0]));
+    return l.sort((a, b) => 'sand'.indexOf(a[0][0]) - 'sand'.indexOf(b[0][0]));
   },
   log() {
     return S.results.filter(x => !x.r && !allSteps().some(s => s.id === x.src)).map(x => ['r-' + x.id, `«${esc(x.t)}» تموم شد ولی ننوشتی به چی رسیدی. جواب داد؟`, [...[['جواب داد', 'pri'], ['نصفه جواب داد', ''], ['جواب نداد', '']].map(([t, c]) => ['wres', c, t, `data-id="${esc(x.id)}" data-t="${t}"`]), ['res', 'quiet', 'خودم می‌نویسم', `data-id="${esc(x.id)}"`]]]);
