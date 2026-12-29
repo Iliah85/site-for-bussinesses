@@ -3,9 +3,9 @@
    `mix` is the suggested 60/30/10 split for that phase, by route id (see ROUTES in app.js). */
 const N8N = 'https://community.n8n.io/t/the-n8n-academy-is-here/299695.md', PY = 'https://cs50.harvard.edu/python';
 const PATH = {
-  start: '2027-01-02',
+  start: '2026-12-30',
   phases: [
-    { id: 'p1', title: 'کلیات و اولین اتوماسیون', from: '2027-01-02', to: '2027-02-12', mix: { learn: 60, own: 30, watch: 10 },
+    { id: 'p1', title: 'کلیات و اولین اتوماسیون', from: '2026-12-30', to: '2027-02-12', mix: { learn: 60, own: 30, watch: 10 },
       proof: 'یه اتوماسیون که هر روز به درد همو استودیو می‌خوره',
       links: [['آکادمی n8n', N8N], ['پایتون هاروارد', PY]],
       steps: [

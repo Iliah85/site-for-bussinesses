@@ -43,7 +43,7 @@ const ICON = {
   chat: '<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9.500h8M8 12.500h5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', next: '<path d="m15 6-6 6 6 6"/>', prev: '<path d="m9 6 6 6-6 6"/>',
   idea: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.5 1 1.200 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0 0 12 3z"/>', more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', down: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', time: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-  play: '<path d="M8 5v14l11-7z"/>', stop: '<path d="M8 5v14M16 5v14"/>', ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', magic: '<path d="M4 20 15 9M14 4v3M20 10h-3M18.5 5.5l-2 2"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V4h12"/>', up: '<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>'
+  undo: '<path d="M4 5v5h5M5 10a8 8 0 1 1-1 5"/>', play: '<path d="M8 5v14l11-7z"/>', stop: '<path d="M8 5v14M16 5v14"/>', ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', magic: '<path d="M4 20 15 9M14 4v3M20 10h-3M18.5 5.5l-2 2"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V4h12"/>', up: '<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>'
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 
@@ -116,15 +116,15 @@ function retitle() {
 const clash = (d, s, m, id) => S.blocks.find(b => b.id !== id && b.d === d && s < b.s + b.m && b.s < s + m);
 /* Fills a week from the shares. Done, running, hand-made and hand-moved blocks are never touched. */
 function arrange(w) {
-  const t0 = today(), last = add(w, 6); if (last < t0) return;
-  S.blocks = S.blocks.filter(b => !(b.auto && !b.done && !spent(b) && b.d >= w && b.d <= last && b.d >= t0));
+  const now = today(), t0 = now > PATH.start ? now : PATH.start, last = add(w, 6); if (last < t0) return;
+  S.blocks = S.blocks.filter(b => !(b.auto && !b.done && !spent(b) && b.d >= w && b.d <= last && b.d >= now));
   const acts = active(), sum = acts.reduce((a, r) => a + r.share, 0); S.filled[w] = 1;
   if (!sum) return;
   const days = S.days.map((c, i) => ({ d: add(w, i), h: c.h * 60, s: toMin(c.s) }));
   const open = days.map(x => {
     if (x.d < t0 || !x.h) return { ...x, left: 0 };
-    const kept = onDay(x.d), from = x.d === t0 ? Math.max(x.s, Math.ceil(nowMin() / 15) * 15) : x.s;
-    const late = x.d === t0 ? Math.max(0, from - x.s) : 0;
+    const kept = onDay(x.d), from = x.d === now ? Math.max(x.s, Math.ceil(nowMin() / 15) * 15) : x.s;
+    const late = x.d === now ? Math.max(0, from - x.s) : 0;
     return { ...x, from, kept, left: Math.max(0, x.h - late - kept.reduce((a, b) => a + b.m, 0)) };
   });
   const keptMin = id => inWeek(w).filter(b => b.route === id).reduce((a, b) => a + (b.d < t0 ? worked(b) : b.m), 0);
@@ -178,34 +178,29 @@ let rang = null, pick = null;
 function tick() {
   const b = S.run && B(S.run.id), el = $('#clock'); document.title = b ? `${clock(b)} | همو استودیو` : 'همو استودیو';
   if (!b) return; if (el) el.textContent = clock(b);
-  if (spent(b) >= b.m && rang !== b.id && spent(b) < b.m + 1) { rang = b.id; chime(); toast('وقت این بلوک تموم شد.'); }
+  const on = Math.round(Math.min(1, spent(b) / b.m) * 48); if (view === 'day') document.querySelectorAll('.dial rect').forEach((x, i) => x.classList.toggle('on', i < on));
+  if (spent(b) >= b.m && rang !== b.id && spent(b) < b.m + 1) { rang = b.id; chime(); toast('وقت این کار تموم شد.'); }
   if (spent(b) > b.m + 60) { capRun(); render(); }
 }
 
 /* ---------- views ---------- */
-const VIEWS = { day: ['کابین', 'day'], week: ['هفته', 'week'], work: ['هدف‌ها', 'path'], ideas: ['ایده‌ها', 'idea'], log: ['نتیجه‌ها', 'ok'], chat: ['دستیار', 'chat'] };
+const VIEWS = { day: ['امروز', 'day'], week: ['هفته', 'week'], work: ['هدف‌ها', 'path'], ideas: ['ایده‌ها', 'idea'], log: ['نتیجه‌ها', 'ok'], chat: ['دستیار', 'chat'] };
 const sheet = (title, body, kind = '') => `<section class="sheet ${kind}"><h2>${title}</h2>${body}</section>`;
 const tag = id => `<span class="tag" style="${col(id)}">${esc(R(id).name)}</span>`;
 const pal = (list, cls = '') => { const s = list.reduce((a, x) => a + x[1], 0); return s ? `<div class="pal ${cls}">${list.filter(x => x[1] > 0).map(([id, v]) => `<div style="${col(id)};flex:${v}">${cls ? '' : fa(Math.round(v / s * 100)) + '٪'}</div>`).join('')}</div>` : ''; };
-/* The dial: a ring of lights for today's blocks around a knob. The dot on the knob is now. */
-function dial(d, bs) {
-  const c = S.days[dow(d)], s0 = toMin(c.s), list = bs.length ? bs : [{ s: s0, m: Math.max(240, c.h * 60) }], C = 190;
-  const a = Math.floor(Math.min(...list.map(b => b.s)) / 60) * 60, z = Math.ceil(Math.max(...list.map(b => b.s + b.m)) / 60) * 60, n = nowMin(), N = 48;
-  const deg = m => -135 + (m - a) / (z - a) * 270, pt = (g, r) => { const t = (g - 90) * Math.PI / 180; return [C + r * Math.cos(t), C + r * Math.sin(t)].map(x => +x.toFixed(1)); };
-  const step = z - a > 480 ? 120 : 60, tk = []; for (let m = a; m <= z; m += step) tk.push(m);
-  const led = i => { const g = -135 + 270 * i / N, m = a + (z - a) * i / N, b = bs.find(b => m >= b.s && m < b.s + b.m), [x, y] = pt(g, 170); return `<rect class="${b ? b.done ? 'ok' : 'on' : ''}" ${b ? `style="${col(b.route)}"` : ''} x="${x - 4}" y="${y - 9}" width="8" height="18" rx="4" transform="rotate(${g} ${x} ${y})"/>`; };
-  const dot = n >= a && n <= z ? pt(deg(n), 82) : null;
-  return `<div class="dial"><svg viewBox="0 0 380 336" role="img" aria-label="ساعت ${fhm(n)}، ${DAYS[dow(d)]} ${jd(d)}"><defs><linearGradient id="kn" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#5a60a8"/><stop offset="1" stop-color="#1d2055"/></linearGradient><linearGradient id="kf" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#2b2f72"/><stop offset="1" stop-color="#3c428f"/></linearGradient></defs>
-    ${Array.from({ length: N + 1 }, (_, i) => led(i)).join('')}
-    ${tk.map(m => { const [x, y] = pt(deg(m), 139); return `<text class="tk" x="${x}" y="${y + 6}">${fa(Math.floor(m / 60) % 24)}</text>`; }).join('')}
-    <ellipse class="kb" cx="190" cy="212" rx="116" ry="112"/><circle cx="190" cy="190" r="114" fill="url(#kn)"/><circle class="rib" cx="190" cy="190" r="110" pathLength="360"/><circle class="face" cx="190" cy="190" r="102" fill="url(#kf)"/>
-    ${dot ? `<circle class="halo" cx="${dot[0]}" cy="${dot[1]}" r="16"/><circle class="dot" cx="${dot[0]}" cy="${dot[1]}" r="9"/>` : ''}
-    <text class="hm" x="190" y="204">${fhm(n)}</text><text class="dt" x="190" y="231">${DAYS[dow(d)]} ${jd(d)}</text></svg></div>`;
+/* The dial is the timer: big digits for the time worked, and a ring that fills up to the planned length. */
+function dial(b) {
+  const N = 48, C = 190, f = b ? Math.min(1, spent(b) / b.m) : 0, on = b && S.run?.id === b.id, pt = (g, r) => { const t = (g - 90) * Math.PI / 180; return [C + r * Math.cos(t), C + r * Math.sin(t)].map(x => +x.toFixed(1)); };
+  const led = i => { const g = 360 * i / N, [x, y] = pt(g, 174); return `<rect class="${i < Math.round(f * N) ? 'on' : ''}" x="${x - 4}" y="${y - 9}" width="8" height="18" rx="4" transform="rotate(${g} ${x} ${y})"/>`; };
+  return `<div class="dial ${on ? 'run' : ''}" ${b ? `style="${col(b.route)}"` : ''}><svg viewBox="0 0 380 380" role="img" aria-label="تایمر"><defs><linearGradient id="kf" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#23276a"/><stop offset="1" stop-color="#343a86"/></linearGradient></defs>
+    ${Array.from({ length: N }, (_, i) => led(i)).join('')}<circle class="face" cx="190" cy="190" r="146" fill="url(#kf)"/>
+    <text class="st" x="190" y="130">${on ? 'تایمر روشنه' : b && spent(b) > 0 ? 'تایمر متوقفه' : 'تایمر خاموشه'}</text><text class="hm" id="clock" x="190" y="210">${b ? clock(b) : fa('00:00:00')}</text><text class="dt" x="190" y="254">${b ? `از ${dur(b.m)}` : 'یه ساعت کار'}</text></svg></div>`;
 }
-/* One fader per route, set to its share of the week. */
-const faders = () => `<div class="faders">${active().map(r => `<button type="button" class="fader" data-a="time" style="${col(r.id)};--v:${r.share}%" aria-label="${esc(r.name)}، سهم ${fa(r.share)} درصد. تنظیم وقت" title="تنظیم وقت"><b>${fa(r.share)}٪</b><span class="slot"><i></i><u></u></span><span class="nm">${esc(r.name.replace(/\s*\(.*\)/, '').replace(/^(کارهای خود|کانال)\s+/, ''))}</span></button>`).join('')}</div>`;
-/* Progress of the block on the screen, drawn as a sound wave. */
-const wave = f => { const N = 59; return `<svg class="wave" viewBox="0 0 468 52" preserveAspectRatio="none" aria-hidden="true">${Array.from({ length: N }, (_, i) => { const h = 6 + Math.abs(Math.sin(i * .7) * Math.cos(i * .23)) * 42; return `<rect class="${i < Math.round(f * N) ? 'on' : ''}" x="${463 - i * 8}" y="${(26 - h / 2).toFixed(1)}" width="5" height="${h.toFixed(1)}"/>`; }).join('')}</svg>`; };
+/* One bar per route: hours done out of the hours planned for this week. */
+function shares(w) {
+  const bs = inWeek(w), plan = S.days.reduce((a, x) => a + x.h, 0) * 60;
+  return `<ul class="shares">${active().map(r => { const l = bs.filter(b => b.route === r.id), did = l.reduce((a, b) => a + worked(b), 0), all = l.reduce((a, b) => a + (b.done ? worked(b) : b.m), 0) || plan * r.share / 100; return `<li style="${col(r.id)}"><b title="${esc(r.name)}">${esc(r.name.replace(/\s*\(.*\)/, ''))}، ${fa(r.share)}٪</b><small>${hrs(did)} از ${hrs(all)} ساعت</small><span class="bar2"><i style="width:${Math.min(100, did / all * 100)}%"></i></span></li>`; }).join('')}</ul><button type="button" class="btn" data-a="time">تغییر سهم‌ها و ساعت‌ها</button>`;
+}
 const waiting = () => S.ideas.filter(x => x.s === 'wait').reverse(), results = () => [...S.results].sort((a, b) => b.at.localeCompare(a.at));
 const ago = d => { const n = diff(d, today()); return n < 1 ? 'امروز' : n < 2 ? 'دیروز' : n < 60 ? `${fa(n)} روز پیش` : jd(d); };
 function mixHint() {
@@ -222,22 +217,23 @@ const PAGE = {
     const d = today(), w = wkOf(d), bs = onDay(d), run = S.run && B(S.run.id), open = bs.filter(b => !b.done), nx = run || open.find(b => b.id === pick) || open.find(b => b.s + b.m > nowMin()) || open[0];
     const late = S.blocks.filter(b => !b.done && b.d < d && b.d >= add(d, -7) && b.id !== S.run?.id), before = d < PATH.start && !bs.length;
     const btn = (a, c, i, t, x = '') => `<button type="button" class="btn ${c}" data-a="${a}" ${x}>${i ? ic(i) : ''}${t}</button>`, id = nx && `data-id="${esc(nx.id)}"`;
-    const after = nx && open.length > 1 ? open[(open.indexOf(nx) + 1) % open.length] : null, skip = after && after !== nx ? btn('next', '', '', 'بعدی', `data-id="${esc(after.id)}"`) : btn('new', '', '', 'بلوک جدید', `data-d="${d}"`);
-    const [say, title, keys] = nx ? [run ? 'در حال پخش' : nx.log ? 'مکث' : 'نوبت اینه', nx.title, run ? btn('finish', 'pri', 'ok', 'تموم شد', id) + btn('pause', '', '', 'مکث') + skip : btn('start', 'pri', 'play', nx.log ? 'ادامه بده' : 'شروع کن', id) + btn('finish', '', '', 'تموم شد', id) + skip]
-      : before ? ['هنوز شروع نشده', `شروع مسیر، ${DAYS[dow(PATH.start)]}`, btn('arrange', 'pri', 'play', 'از امروز شروع کن', `data-w="${w}"`) + btn('goweek', '', '', 'هفته‌ی اول', `data-w="${wkOf(PATH.start)}"`)]
-      : [bs.length ? 'تموم شد' : 'خالی', bs.length ? 'کار امروز بسته شد' : 'امروز خالیه', btn('new', '', 'plus', 'بلوک اضافه', `data-d="${d}"`) + btn('goweek', '', '', 'هفته', `data-w="${w}"`)];
-    const soon = nx ? '' : S.blocks.filter(b => b.d > d && !b.done).map(b => b.d).sort()[0], first = soon && onDay(soon).find(b => !b.done), rs = results()[0], rest = nx ? Math.max(0, nx.m - spent(nx)) : 0;
-    const then = after && after !== nx ? `بعدش: ${esc(after.title)}، ${fhm(after.s)}` : first ? `بعدش: ${esc(first.title)}، ${DAYS[dow(soon)]}` : 'بعدش: چیزی نمونده';
-    const ask = dow(d) >= 5 && !S.built[w] && inWeek(w).some(b => b.done), plan = S.days.reduce((a, x) => a + x.h, 0), ideas = waiting(), size = title.length > 34 ? 'l3' : title.length > 22 ? 'l2' : '';
-    const side = ask ? '<button type="button" class="late-b" data-a="go" data-v="week">این هفته چی ساختی؟</button>' : late.length ? `<button type="button" class="late-b" data-a="late">${fa(late.length)} بلوک جا مونده</button>` : nx ? run ? `<span><span id="clock">${clock(run)}</span> گذشته</span>` : `<span>${fhm(nx.s)} تا ${fhm(nx.s + nx.m)}</span>` : '';
+    const after = nx && open.length > 1 ? open[(open.indexOf(nx) + 1) % open.length] : null, other = after && after !== nx, soonP = diff(d, PATH.start) === 1 ? 'فردا' : DAYS[dow(PATH.start)];
+    const title = nx ? nx.title : before ? `شروع مسیر، ${soonP}` : bs.length ? 'کار امروز تموم شد' : 'امروز کاری نداری';
+    const soon = nx ? '' : S.blocks.filter(b => b.d > d && !b.done).map(b => b.d).sort()[0], first = soon && onDay(soon).find(b => !b.done), rs = results()[0];
+    const then = other ? `${esc(after.title)}، ساعت ${fhm(after.s)}` : first ? `${esc(first.title)}، ${diff(d, soon) === 1 ? 'فردا' : DAYS[dow(soon)]}` : 'چیزی نمونده';
+    const ask = dow(d) >= 5 && !S.built[w] && inWeek(w).some(b => b.done), ideas = waiting(), size = title.length > 34 ? 'l3' : title.length > 22 ? 'l2' : '';
+    const side = ask ? '<button type="button" class="late-b" data-a="go" data-v="week">این هفته چی ساختی؟</button>' : late.length ? `<button type="button" class="late-b" data-a="late">${fa(late.length)} کار جا مونده</button>` : `<span>${DAYS[dow(d)]} ${jd(d)}</span>`;
+    const timer = run ? btn('pause', 'pri', 'stop', 'توقف') : nx ? btn('start', 'pri', 'play', spent(nx) > 0 ? 'ادامه بده' : 'شروع', id) : btn('free', 'pri', 'play', 'شروع');
     return `<div class="cockpit">
-      <div class="c-now"><section class="lcd" aria-label="الان"><header><span>${say}</span>${side}</header>
-        <h2 class="${size}">${nx ? `<button type="button" data-a="edit" ${id} title="ویرایش">${esc(title)}</button>` : esc(title)}</h2>${wave(nx ? 1 - rest / nx.m : 0)}
-        <p class="then">${then}</p><p class="last">${rs ? `آخرین نتیجه: ${esc(rs.t)}` : 'آخرین نتیجه: هنوز هیچی'}</p></section><div class="keys">${keys}</div></div>
-      <section class="c-dial" aria-label="ساعت">${dial(d, bs)}</section>
-      <section class="well c-week"><h2>وقت هفته<span>${hrs(inWeek(w).reduce((a, b) => a + worked(b), 0))} از ${fa(plan)} ساعت</span></h2>${faders()}${mixHint()}</section>
-      <section class="well c-focus"><h2>الان فقط روی این‌ها<button type="button" class="lnk" data-a="go" data-v="work">${fa(S.projects.filter(p => p.status === 'doing').length + 1)} تا بازه، همه</button></h2>${goalsNow()}</section>
-      <section class="well c-ideas"><h2>پدهای ایده<button type="button" class="lnk" data-a="go" data-v="ideas">${ideas.length ? `${fa(ideas.length)} تا کنار گذاشتی، جمعه مرورشون کن` : 'همه'}</button></h2><ul class="pads">${Array.from({ length: 8 }, (_, i) => ideas[i] ? `<li><button type="button" data-a="togoal" data-id="${esc(ideas[i].id)}" title="${esc(ideas[i].t)}"><span>${esc(ideas[i].t)}</span></button></li>` : '<li class="off"></li>').join('')}</ul></section>
+      <div class="c-now"><section class="lcd" aria-label="کار الان"><header><span>${nx ? 'کار الان' : 'برنامه‌ی امروز'}</span>${side}</header>
+        <h2 class="${size}">${nx ? `<button type="button" data-a="edit" ${id} title="ویرایش">${esc(title)}</button>` : esc(title)}</h2>
+        <p class="when">${nx ? `وقتش: ${fhm(nx.s)} تا ${fhm(nx.s + nx.m)}` : before ? 'اگه زودتر می‌خوای شروع کنی، تایمر رو بزن' : 'برای کار اضافه هم می‌تونی تایمر رو بزنی'}</p>
+        <dl><dt>امروز</dt><dd>${bs.length ? `${fa(bs.filter(b => b.done).length)} از ${fa(bs.length)} کار تموم شده` : 'کاری چیده نشده'}</dd><dt>بعدش</dt><dd>${then}</dd><dt>آخرین نتیجه</dt><dd>${rs ? esc(rs.t) : 'هنوز هیچی'}</dd></dl></section>
+        <div class="keys">${nx ? btn('finish', '', 'ok', 'این کار تموم شد', id) + (other ? btn('next', '', '', 'برو کار بعدی', `data-id="${esc(after.id)}"`) : btn('new', '', 'plus', 'کار جدید', `data-d="${d}"`)) : btn('new', '', 'plus', 'کار جدید', `data-d="${d}"`) + btn('goweek', '', '', before ? 'دیدن هفته‌ی اول' : 'دیدن هفته', `data-w="${before ? wkOf(PATH.start) : w}"`)}</div></div>
+      <section class="c-dial" aria-label="تایمر">${dial(nx)}<div class="keys">${timer}<button type="button" class="btn" data-a="zero" ${nx ? id : ''} ${nx && spent(nx) > 0 ? '' : 'disabled'}>${ic('undo')}صفر کن</button></div></section>
+      <section class="well c-week"><h2>وقت این هفته</h2><p class="hint">هر چی کار کنی، نوار مسیرش پر می‌شه.</p>${shares(w)}${mixHint()}</section>
+      <section class="well c-focus"><h2>هدف‌های در حال کار<button type="button" class="lnk" data-a="go" data-v="work">دیدن همه</button></h2><p class="hint">هر خونه یه قدمه. قدمی که تیک بخوره، خونه‌ش رنگی می‌شه.</p>${goalsNow()}</section>
+      <section class="well c-ideas"><h2>ایده‌های کنار گذاشته<button type="button" class="lnk" data-a="go" data-v="ideas">${ideas.length > 8 ? `دیدن هر ${fa(ideas.length)} ایده` : 'دیدن همه'}</button></h2><p class="hint">این‌ها منتظرن تا سر کارت بمونی. روی هر کدوم بزنی، می‌تونی هدفش کنی.</p><ul class="pads">${Array.from({ length: 8 }, (_, i) => ideas[i] ? `<li><button type="button" data-a="togoal" data-id="${esc(ideas[i].id)}" title="${esc(ideas[i].t)}"><span>${esc(ideas[i].t)}</span></button></li>` : '<li class="off"></li>').join('')}</ul></section>
     </div>`;
   },
   ideas() {
@@ -250,7 +246,7 @@ const PAGE = {
     const done = S.projects.flatMap(p => p.tasks.filter(t => t.done && t.at).map(t => ({ at: t.at, t: t.t, p: p.title }))).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60), rs = results(), bw = Object.entries(S.built).sort((a, b) => b[0].localeCompare(a[0]));
     return `<div class="day"><div><h2>نتیجه‌ها</h2><p>چی تموم شده و ازش به چی رسیدی.</p></div><button type="button" class="btn pri" data-a="res">${ic('plus')}نتیجه‌ی جدید</button></div>
     ${Workers.show('log')}<div class="cols"><div>${sheet('به چی رسیدم', rs.length ? `<ul class="list">${rs.map(x => `<li><button type="button" class="t" data-a="res" data-id="${esc(x.id)}"><b>${esc(x.t)}</b><span class="concl">${x.r ? esc(x.r) : 'نتیجه‌ش رو بنویس'}</span><span class="muted">${jy(x.at)}</span></button></li>`).join('')}</ul>` : '<p class="empty">هنوز چیزی تموم نشده. اولین هدف یا قدم مسیر که تموم بشه، ازت می‌پرسم به چی رسیدی.</p>')}</div>
-    <div>${sheet('ساخته‌ی هر هفته', bw.length ? `<ul class="plain">${bw.map(([k, v]) => `<li>${esc(v)}<span class="muted">هفته‌ی ${jd(k)}</span></li>`).join('')}</ul>` : '<p class="empty">آخر هر هفته توی کابین ازت می‌پرسم چی ساختی.</p>')}${sheet('قدم‌های تموم‌شده', done.length ? `<ul class="plain">${done.map(x => `<li>${esc(x.t)}<span class="muted">${esc(x.p)}، ${jd(x.at)}</span></li>`).join('')}</ul>` : '<p class="empty">هنوز قدمی تیک نخورده.</p>')}</div></div>`;
+    <div>${sheet('ساخته‌ی هر هفته', bw.length ? `<ul class="plain">${bw.map(([k, v]) => `<li>${esc(v)}<span class="muted">هفته‌ی ${jd(k)}</span></li>`).join('')}</ul>` : '<p class="empty">آخر هر هفته توی صفحه‌ی امروز ازت می‌پرسم چی ساختی.</p>')}${sheet('قدم‌های تموم‌شده', done.length ? `<ul class="plain">${done.map(x => `<li>${esc(x.t)}<span class="muted">${esc(x.p)}، ${jd(x.at)}</span></li>`).join('')}</ul>` : '<p class="empty">هنوز قدمی تیک نخورده.</p>')}</div></div>`;
   },
   week() {
     const ds7 = DAYS.map((_, i) => add(week, i)), bs = inWeek(week), t = today(), end = add(week, 6), past = end < t;
@@ -260,8 +256,8 @@ const PAGE = {
     return `<div class="bar"><div class="wknav"><button type="button" class="ib" data-a="wk" data-n="-7" aria-label="هفته‌ی قبل" title="هفته‌ی قبل">${ic('prev')}</button><h2>${jd(week)} تا ${jd(end)}</h2><button type="button" class="ib" data-a="wk" data-n="7" aria-label="هفته‌ی بعد" title="هفته‌ی بعد">${ic('next')}</button></div>
       ${week !== wkOf(t) ? '<button type="button" class="btn" data-a="wk" data-n="0">این هفته</button>' : ''}<span class="sp"></span><span class="wide">${hrs(plan)} ساعت برنامه، ${hrs(did)} ساعت انجام‌شده</span>
       <button type="button" class="btn" data-a="time">${ic('time')}تنظیم وقت</button>${past ? '' : `<button type="button" class="btn" data-a="arrange" data-w="${week}">${ic('magic')}از نو بچین</button>`}</div>
-    ${week === wkOf(t) ? Workers.show('week') : ''}<div class="wk" style="--H:${(z - a) * k}px;--hr:${60 * k}px"><div class="hd corner"></div>
-      ${ds7.map((d, i) => `<div class="hd ${d === t ? 'now' : ''}" style="grid-column:${i + 2};grid-row:1"><div><b>${DAYS[i]}</b><small>${jd(d)}</small></div><button type="button" class="ib addday" data-a="new" data-d="${d}" aria-label="بلوک جدید برای ${DAYS[i]}">${ic('plus')}</button></div>
+    <p class="hint">هر کادر رنگی یه کاره و رنگش مسیرشه. بکشش تا جاش عوض بشه، روش بزن تا ویرایشش کنی.</p>${week === wkOf(t) ? Workers.show('week') : ''}<div class="wk" style="--H:${(z - a) * k}px;--hr:${60 * k}px"><div class="hd corner"></div>
+      ${ds7.map((d, i) => `<div class="hd ${d === t ? 'now' : ''}" style="grid-column:${i + 2};grid-row:1"><div><b>${DAYS[i]}</b><small>${jd(d)}</small></div><button type="button" class="ib addday" data-a="new" data-d="${d}" aria-label="کار جدید برای ${DAYS[i]}">${ic('plus')}</button></div>
         <div class="col" style="grid-column:${i + 2};grid-row:2" data-day="${d}" data-from="${a}" data-k="${k}">${onDay(d).map(b => `<button type="button" class="blk ${b.done ? 'ok' : ''} ${b.m < 60 ? 'tiny' : ''}" style="${col(b.route)};top:${(b.s - a) * k}px;height:${b.m * k - 2}px" data-b="${esc(b.id)}" title="${esc(b.title)}"><small>${fhm(b.s)}${b.m > 45 ? ` تا ${fhm(b.s + b.m)}` : ''}</small><b>${esc(b.title)}</b></button>`).join('') || (S.days[i].h ? '' : '<p class="off">استراحت</p>')}</div>`).join('')}
       <div class="hrs" style="grid-column:1;grid-row:2">${hs.map(m => `<span style="top:${(m - a) * k}px">${fhm(m)}</span>`).join('')}</div></div>${week <= wkOf(t) ? builtCard(week) : ''}`;
   },
@@ -313,7 +309,7 @@ const builtCard = w => sheet('این هفته چی ساختی؟', `<form class="
 const tagMode = r => r.mode === 'later' ? 'فعلاً پارک شده' : r.mode === 'watch' ? `نظارت، روزی نیم ساعت${r.who ? `، با اجرای ${esc(r.who)}` : ''}` : `${fa(r.share)}٪ وقت هفته`;
 function render() {
   $('#nav').innerHTML = Object.entries(VIEWS).filter(([k]) => k !== 'chat' || Cloud.ask || !Cloud.on).map(([k, [t, i]]) => `<button type="button" data-a="go" data-v="${k}" ${k === (view === 'path' ? 'work' : view) ? 'aria-current="page"' : ''}>${ic(i)}${t}${Workers.count(k) ? `<em aria-label="${fa(Workers.count(k))} پیشنهاد">${fa(Workers.count(k))}</em>` : ''}</button>`).join('');
-  $('#tools').innerHTML = `${installer || Cloud.install ? `<button type="button" class="btn" data-a="install">${ic('down')}نصب</button>` : ''}<svg class="grille" viewBox="0 0 156 48" aria-hidden="true"><pattern id="gr" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3.300"/></pattern><rect width="156" height="48" fill="url(#gr)"/></svg><button type="button" class="ib" data-a="time" aria-label="تنظیم وقت" title="تنظیم وقت">${ic('time')}</button><button type="button" class="ib" data-a="more" aria-label="بیشتر" title="بیشتر">${ic('more')}</button>`;
+  $('#tools').innerHTML = `${installer || Cloud.install ? `<button type="button" class="btn" data-a="install">${ic('down')}نصب</button>` : ''}<button type="button" class="btn" data-a="help">راهنما</button><button type="button" class="btn" data-a="more">بیشتر</button>`;
   const typed = $('#say')?.value; $('#main').className = `v-${view}`; $('#main').innerHTML = PAGE[view](); if (typed && $('#say')) $('#say').value = typed; tick();
 }
 const commit = () => { const made = journal(); retitle(); save(); render(); if (made && !dlg.open) resForm(made, true); };
@@ -331,7 +327,7 @@ function blockForm(b, d) {
   const isNew = !b; b ||= { id: '', d, s: d === today() ? Math.min(1380, Math.ceil(nowMin() / 15) * 15) : toMin(S.days[dow(d)].s), m: 60, route: active()[0]?.id || S.routes[0].id, title: '' };
   if (isNew) for (const k of onDay(d)) if (clash(d, b.s, b.m)) b.s = Math.min(1380, k.s + k.m);
   const base = wkOf(b.d), dates = Array.from({ length: 14 }, (_, i) => add(base, i));
-  open(`<form data-f="block" data-id="${esc(b.id)}"><h2 id="dlgT">${isNew ? 'بلوک جدید' : 'ویرایش بلوک'}</h2>
+  open(`<form data-f="block" data-id="${esc(b.id)}"><h2 id="dlgT">${isNew ? 'کار جدید' : 'ویرایش کار'}</h2>
     <label class="f"><span>چه کاری؟</span><input name="title" value="${esc(b.title)}" maxlength="300" required autocomplete="off"></label>
     <label class="f"><span>کدوم مسیر؟</span><select name="route">${S.routes.map(r => opt(r.id, r.name, b.route)).join('')}</select></label>
     <div class="three"><label class="f"><span>روز</span><select name="d">${dates.map(x => opt(x, `${DAYS[dow(x)]} ${jd(x)}`, b.d)).join('')}</select></label>
@@ -370,7 +366,7 @@ function timeForm(keep) {
 function timeSum() {
   const on = draft.routes.filter(r => r.mode !== 'later'), sum = on.reduce((a, r) => a + r.share, 0), h = draft.days.reduce((a, d) => a + d.h, 0);
   $('#tpal').innerHTML = `<div class="pal">${on.filter(r => r.share > 0).map(r => `<div style="--c:var(--r${r.c});--t:var(--t${r.c});flex:${r.share}">${fa(r.share)}٪</div>`).join('')}</div>`;
-  $('#tsum').textContent = `جمعش می‌شه ${fa(h)} ساعت در هفته. بلوک‌ها از ساعت شروع، با ۱۵ دقیقه استراحت بینشون چیده می‌شن.`;
+  $('#tsum').textContent = `جمعش می‌شه ${fa(h)} ساعت در هفته. کارها از ساعت شروع، با ۱۵ دقیقه استراحت بینشون چیده می‌شن.`;
   $('.err', dlg).textContent = sum !== 100 ? `جمع سهم‌ها الان ${fa(sum)}٪ شده.` : on.filter(r => r.share > 0).length > 3 ? 'بیشتر از سه مسیر فعال داری. یکیش رو بذار برای بعد.' : '';
   return sum;
 }
@@ -381,6 +377,10 @@ function moreMenu() {
     <p class="muted">${Cloud.on ? 'همه‌چیز توی حساب کلود خودت ذخیره می‌شه و روی گوشی و کامپیوتر یکیه. فقط خودت می‌بینیش.' : 'همه‌چیز فقط توی همین مرورگر ذخیره می‌شه و روی گوشی و کامپیوتر جداست. هر چند وقت یه بار پشتیبان بگیر. اگه داده‌ی مرورگر رو پاک کنی، این‌ها هم پاک می‌شن.'}</p>
     ${Cloud.on || matchMedia('(display-mode: standalone)').matches ? '' : '<p class="muted"><b>نصب:</b> توی کروم، دکمه‌ی «نصب» بالای صفحه رو بزن. اگه نبود، از منوی سه‌نقطه‌ی کروم گزینه‌ی نصب برنامه یا افزودن به صفحه‌ی اصلی رو بزن.</p>'}
     <div class="foot"><span class="sp"></span><button type="button" class="btn" data-a="close">بستن</button></div></div>`);
+}
+function helpBox() {
+  const l = [['امروز', 'کاری که الان باید انجام بدی، تایمرش و خلاصه‌ی هفته.'], ['تایمر', '«شروع» وقت همین کار رو می‌شمره. «توقف» نگهش می‌داره و بعداً ادامه می‌دی. «صفر کن» وقت این کار رو پاک می‌کنه. «این کار تموم شد» وقتش رو ثبت می‌کنه و می‌ره سراغ بعدی.'], ['هفته', 'برنامه‌ی هفت روز. خودش چیده می‌شه و می‌تونی کارها رو جابه‌جا کنی.'], ['هدف‌ها', 'چیزهایی که باید تموم بشن، با قدم‌هاشون. مسیر یک‌ساله هم این‌جاست.'], ['ایده‌ها', 'هر فکر تازه‌ای می‌ره این‌جا تا وسط کارت نپره.'], ['نتیجه‌ها', 'کارهای تموم‌شده و اینکه جواب دادن یا نه.'], ['دستیار', 'چت با هوش مصنوعی که برنامه‌ت رو می‌بینه.'], ['صورتک‌ها', 'کارگرهای ساده‌ان. بالای هر صفحه یه پیشنهاد می‌دن و بدون جواب تو چیزی عوض نمی‌کنن. عدد نارنجی پایین یعنی کارگر اون صفحه حرفی داره.']];
+  open(`<div class="in"><h2 id="dlgT">هر بخش چیکار می‌کنه؟</h2><dl class="help">${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><div class="foot"><span class="sp"></span><button type="button" class="btn pri" data-a="close">بستن</button></div></div>`);
 }
 function briefForm() {
   open(`<form data-f="brief"><h2 id="dlgT">چیزهایی که دستیار از من می‌دونه</h2><p class="muted">قبل از هر جواب این رو می‌خونه. هر چی غلطه یا عوض شده همین‌جا درستش کن.</p><textarea name="t" rows="14" maxlength="12000" aria-label="چیزهایی که دستیار از من می‌دونه">${esc(S.brief)}</textarea><div class="foot"><button class="btn pri">ذخیره کن</button><span class="sp"></span><button type="button" class="btn" data-a="close">بستن</button></div></form>`);
@@ -416,11 +416,14 @@ function status() {
 const mark = (b, on) => { if (S.run?.id === b.id) stopRun(); b.done = on; b.full = on && b.log < 1; if (on) b.log = Math.round(b.log); };
 const ACT = {
   ...WACT,
-  go(e) { if (e.v !== view) Workers.st = null; view = e.v; render(); scrollTo(0, 0); $('#main').scrollTop = 0; }, close, more: moreMenu, brief: briefForm, time: () => timeForm(), late: lateList,
+  go(e) { if (e.v !== view) Workers.st = null; view = e.v; render(); scrollTo(0, 0); $('#main').scrollTop = 0; }, close, more: moreMenu, help: helpBox, brief: briefForm, time: () => timeForm(), late: lateList,
   start(e) { stopRun(); S.run = { id: e.id, since: Date.now() }; rang = null; const b = B(e.id); b.auto = false; commit(); }, pause() { pick = S.run?.id; stopRun(); commit(); }, next(e) { stopRun(); pick = e.id; commit(); },
+  zero(e) { const u = snap(), b = B(e.id); if (!b) return; if (S.run?.id === b.id) S.run = null; b.log = 0; pick = b.id; rang = null; commit(); toast('تایمر صفر شد.', u); },
+  /* Start with nothing planned: a one-hour block from now, on the current step of the path. */
+  free() { const s = Math.min(1425, nowMin()), b = { id: uid(), d: today(), s, m: Math.min(60, 1440 - s), route: 'learn', title: curStep()?.t || 'کار اضافه', auto: false, done: false, log: 0, full: false }; if (!S.routes.some(r => r.id === 'learn')) b.route = S.routes[0].id; S.blocks.push(b); ACT.start({ id: b.id }); },
   finish(e) { const u = snap(), b = B(e.id); mark(b, true); commit(); toast(`ثبت شد: ${dur(worked(b))}`, u); },
   edit(e) { blockForm(B(e.id)); }, new(e) { blockForm(null, e.d); },
-  del(e) { const u = snap(); if (S.run?.id === e.id) S.run = null; S.blocks = S.blocks.filter(b => b.id !== e.id); close(); commit(); toast('بلوک حذف شد.', u); },
+  del(e) { const u = snap(); if (S.run?.id === e.id) S.run = null; S.blocks = S.blocks.filter(b => b.id !== e.id); close(); commit(); toast('کار حذف شد.', u); },
   wk(e) { week = +e.n ? add(week, +e.n) : wkOf(today()); render(); }, goweek(e) { week = e.w; view = 'week'; render(); },
   arrange(e) { const u = snap(); arrange(e.w); commit(); toast('هفته از نو چیده شد. چیزهایی که خودت گذاشتی سر جاشونن.', u); },
   phase(e) { openPhase = e.id; render(); $(`[data-id="${e.id}"][data-a=phase]`)?.focus(); },

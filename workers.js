@@ -65,8 +65,8 @@ const Workers = {
   /* ---------- the other three: a list of things to say, the first one is shown ---------- */
   week() {
     const l = [], d = today(), w = wkOf(d), late = S.blocks.filter(b => !b.done && b.d < d && b.d >= add(d, -7) && b.id !== S.run?.id), h = inWeek(w).reduce((a, b) => a + worked(b), 0) / 60;
-    if (late.length) l.push(['late', `${fa(late.length)} بلوک جا مونده. لازم نیست جبران کنی؛ پاکشون کنم و بقیه‌ی هفته رو از نو بچینم؟`, [['wlate', 'pri', 'آره، بچین'], ['late', '', 'اول ببینمشون'], ['whush', '', 'فردا بگو', 'data-k="late" data-n="1"']]]);
-    if (dow(d) >= 3 && dow(d) < 6 && d >= PATH.start && h < 14) l.push(['floor', `${fa(Math.ceil(14 - h))} ساعت تا کف هفته مونده و ${fa(6 - dow(d))} روز وقت داری. یه بلوک دو ساعته‌ی اضافه بذارم؟`, [['wextra', 'pri', 'بذار'], ['whush', '', 'نه، همین بسه', 'data-k="floor" data-n="4"']]]);
+    if (late.length) l.push(['late', `${fa(late.length)} کار جا مونده. لازم نیست جبران کنی؛ پاکشون کنم و بقیه‌ی هفته رو از نو بچینم؟`, [['wlate', 'pri', 'آره، بچین'], ['late', '', 'اول ببینمشون'], ['whush', '', 'فردا بگو', 'data-k="late" data-n="1"']]]);
+    if (dow(d) >= 3 && dow(d) < 6 && w >= PATH.start && h < 14) l.push(['floor', `${fa(Math.ceil(14 - h))} ساعت تا کف هفته مونده و ${fa(6 - dow(d))} روز وقت داری. یه کار دو ساعته‌ی اضافه بذارم؟`, [['wextra', 'pri', 'بذار'], ['whush', '', 'نه، همین بسه', 'data-k="floor" data-n="4"']]]);
     return l;
   },
   work() {
@@ -87,13 +87,13 @@ const Workers = {
   show(v) { if (v === 'ideas') return this.ideas(); const l = this.list(v); return l.length ? this.box(v, l[0][1], l[0][2], '', l.length - 1) : this.box(v, this.idle(v), []); },
   /* Always there, also with nothing to ask, so an empty planner doesn't look as if the workers were gone. */
   idle(v) {
-    if (v === 'week') return today() < PATH.start ? `هفته‌ت از ${jd(PATH.start)} چیده شده. از اون روز، بلوک جا مونده یا ساعت کم رو من می‌گم.` : 'هفته‌ت مرتبه. اگه بلوکی جا بمونه یا از کف ساعت عقب بیفتی، خبرت می‌کنم.';
+    if (v === 'week') return today() < PATH.start ? `هفته‌ت از ${jd(PATH.start)} چیده شده. از اون روز، کار جا مونده یا ساعت کم رو من می‌گم.` : 'هفته‌ت مرتبه. اگه کاری جا بمونه یا از کف ساعت عقب بیفتی، خبرت می‌کنم.';
     if (v === 'work') return S.projects.length ? 'همه‌ی هدف‌های در حال کار قدم و ددلاین دارن. اگه یکی خوابش ببره خبرت می‌کنم.' : 'هنوز هدفی نداری. اولیش رو بساز تا حواسم به قدم‌ها و ددلاینش باشه.';
     return S.results.length ? 'همه‌ی نتیجه‌ها ثبت شده. کار بعدی که تموم شد، می‌پرسم جواب داد یا نه.' : 'هنوز کاری تموم نشده. اولین هدف که تموم شد، می‌پرسم جواب داد یا نه.';
   },
   box(v, text, keys, more = '', left = 0) {
     const [name, c] = this.who[v];
-    return `<section class="worker" style="--c:var(--${c})" aria-label="${name}"><div class="face"><svg viewBox="0 0 11 9" aria-hidden="true"><path d="M2 2h2v2H2zM7 2h2v2H7zM2 6h1v1H2zM3 7h5v1H3zM8 6h1v1H8z"/></svg></div><div class="talkto"><h3>${name}${left ? `<span>${fa(left)} حرف دیگه هم داره</span>` : ''}</h3><p>${text}</p>${more}${keys.length ? `<div class="opts">${keys.map(([a, k, t, x = '']) => `<button type="button" class="btn ${k}" data-a="${a}" ${x}>${t}</button>`).join('')}</div>` : ''}</div></section>`;
+    return `<section class="worker ${keys.length ? '' : 'idle'}" style="--c:var(--${c})" aria-label="${name}"><div class="face"><svg viewBox="0 0 11 9" aria-hidden="true"><path d="M2 2h2v2H2zM7 2h2v2H7zM2 6h1v1H2zM3 7h5v1H3zM8 6h1v1H8z"/></svg></div><div class="talkto"><h3>${name}${left ? `<span>${fa(left)} حرف دیگه هم داره</span>` : ''}</h3><p>${text}</p>${more}${keys.length ? `<div class="opts">${keys.map(([a, k, t, x = '']) => `<button type="button" class="btn ${k}" data-a="${a}" ${x}>${t}</button>`).join('')}</div>` : ''}</div></section>`;
   }
 };
 const did = (msg, f) => { const u = snap(); f(); commit(); toast(msg, u); };
