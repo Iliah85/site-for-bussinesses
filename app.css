@@ -44,7 +44,7 @@ main{width:100%;max-width:1260px;margin:0 auto;padding:16px 24px 40px;outline:0}
 .dial line{stroke:#ff4d66;stroke-width:6;stroke-linecap:round}
 .dial text{fill:#a9cbc8;font-size:14px;font-weight:600;text-anchor:middle}
 .dial .mid{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;color:#c6dedb;font-size:14px}
-.dial .clock{font-size:50px;font-weight:350;color:#fff}.dial #clock{font-size:41px;font-weight:450}
+.dial .clock{font-size:50px;font-weight:350;color:#fff}.dial #clock{font-size:35px;font-weight:450}
 .nowbox{width:100%}.nowbox h3{font-weight:800;font-size:19px;line-height:1.6;overflow-wrap:anywhere}.nowbox .acts{justify-content:center;margin-top:10px}
 .slim>li{min-height:48px;padding:2px 0;gap:4px}.slim .t b{font-size:14.5px;line-height:1.6}.slim .t .muted{font-size:13px}.slim .tag{font-size:0}.slim .chk{margin:8px 0 8px 6px}
 .plain{list-style:none;margin:0;padding:0}.plain li{padding:6px 0;border-top:1px solid var(--line);line-height:1.6;overflow-wrap:anywhere}.plain li:first-child{border:0}.plain .muted{display:block;font-size:13px}
