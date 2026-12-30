@@ -38,6 +38,7 @@ const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
 const hrs = m => fa(Math.round(m / 6) / 10);
 const dur = m => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return [h && `${fa(h)} ساعت`, (r || !h) && `${fa(r)} دقیقه`].filter(Boolean).join(' و '); };
 const ICON = {
+  cal: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',
   day: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l-3.5 2"/>', week: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   path: '<path d="M5 21V4M5 5h13l-3 4 3 4H5"/>', work: '<rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="10" rx="1.5"/>',
   chat: '<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9.500h8M8 12.500h5"/>',
@@ -173,19 +174,21 @@ function stopRun() { if (!S.run) return; const b = B(S.run.id); if (b) b.log = M
 /* A timer left on overnight must not count as work. */
 function capRun() {
   const b = S.run && B(S.run.id); if (!b) { S.run = null; return; }
-  if (spent(b) > b.m + 60) { b.log = Math.max(b.log, b.m); S.run = null; save(); toast('تایمر باز مونده بود. فقط به اندازه‌ی برنامه حسابش کردم.'); }
+  if (Date.now() - S.run.since > 5 * 36e5) { b.log = Math.max(b.log, b.m); S.run = null; save(); toast('تایمر باز مونده بود. فقط به اندازه‌ی برنامه حسابش کردم.'); }
 }
 function chime() {
   try { const a = new AudioContext(); [660, 880].forEach((f, i) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; o.connect(g).connect(a.destination); const t = a.currentTime + i * .25; g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.start(t); o.stop(t + .5); }); } catch { }
 }
-const clock = b => { const s = Math.max(0, Math.floor(spent(b) * 60)); return fa(`${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`); };
+const clock = b => clockOf(spent(b));
+const clockOf = min => { const s = Math.max(0, Math.floor(min * 60)); return fa(`${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`); };
 let rang = null;
 function tick() {
   const b = S.run && B(S.run.id); document.title = b ? `${clock(b)} | همو استودیو` : 'همو استودیو'; if (!b) return;
+  for (const x of $$('[data-total]')) if (x.dataset.total === b.ref) x.textContent = clockOf(refMin(b.ref));
   for (const x of $$('[data-clock]')) if (x.dataset.clock === b.id) x.textContent = clock(b);
   for (const x of $$('[data-bar]')) if (x.dataset.bar === b.id) x.style.width = Math.min(100, spent(b) / b.m * 100) + '%';
   if (spent(b) >= b.m && rang !== b.id && spent(b) < b.m + 1) { rang = b.id; chime(); toast('وقت این کار تموم شد.'); }
-  if (spent(b) > b.m + 60) { capRun(); render(); }
+  if (Date.now() - S.run.since > 5 * 36e5) { capRun(); render(); }
 }
 
 /* ---------- views ---------- */
@@ -348,6 +351,8 @@ function status() {
 /* ---------- actions ---------- */
 const mark = (b, on) => { if (S.run?.id === b.id) stopRun(); b.done = on; b.full = on && b.log < 1; if (on) b.log = Math.round(b.log); };
 const ACT = {
+  stop(e) { stop = e.id; render(); }, note() { noteOn = !noteOn; render(); if (noteOn) $('.sbar .nt')?.focus(); },
+  tick(e) { const c = card(e.ref), u = snap(), on = c.k.includes(e.id); c.k = c.k.filter(k => k !== e.id); if (!on) { c.k.push(e.id); stopRun(); } stop = ''; commit(); toast(on ? 'برگشت.' : 'آفرین، یه ایستگاه جلو رفتی.', u); },
   ...WACT, ...BACT,
   go(e) { sel = ''; plan = null; view = e.v; render(); }, close, more: moreMenu, help: helpBox, brief: briefForm, time: () => timeForm(), late: lateList,
   start(e) { stopRun(); S.run = { id: e.id, since: Date.now() }; rang = null; const b = B(e.id); b.auto = false; commit(); }, pause() { stopRun(); commit(); },

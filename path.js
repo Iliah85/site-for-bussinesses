@@ -1,6 +1,6 @@
 /* The one-year path. Ticks are stored by step id: wording, order and dates can change without losing progress.
    `to` is the latest date; the next phase opens as soon as its four steps are ticked.
-   `s` is the short name on the road, `d` what the step leaves you with, `go` the ordered places to go: [name, what to do there, link].
+   `s` is the short name on the road, `d` what the step leaves you with, `go` the ordered places to go: [name, what to do there, link, id].
    `mix` is the suggested 60/30/10 split for that phase, by route id (see ROUTES in app.js). */
 const N8N = 'https://learn.n8n.io', NC = c => `https://learn.n8n.io/courses/course-v1:n8n+${c}+2026H2/about`, PY = 'https://cs50.harvard.edu/python', PW = n => `${PY}/weeks/${n}/`;
 const PATH = {
@@ -11,8 +11,8 @@ const PATH = {
       proof: 'یه اتوماسیون که هر روز به درد همو استودیو می‌خوره',
       links: [['آکادمی n8n', N8N], ['پایتون هاروارد', PY]],
       steps: [
-        { id: 'n8n-1', t: 'دوره‌های QS101 و N8N101 در آکادمی n8n', s: 'دوره‌ی n8n', d: 'تهش یه اتوماسیون ساده رو خودت می‌سازی.',
-          go: [['آکادمی n8n', 'ثبت‌نام رایگان کن', N8N], ['دوره‌ی QS101', 'درس‌ها رو ببین', NC('QS101')], ['تمرین QS101', 'بدون نگاه کردن بساز'], ['دوره‌ی N8N101', 'بعد از تمرین اول', NC('N8N101')]] },
+        { id: 'n8n-1', t: 'دوره‌های QS101 و N8N101 در آکادمی n8n', s: 'دوره‌ی n8n', end: 'مدرک', d: 'تهش یه اتوماسیون ساده رو خودت می‌سازی.',
+          go: [['راه انداختن n8n', 'حساب بساز و صفحه‌ی خالی رو باز کن', NC('QS101'), 'g0'], ['اولین ورک‌فلوها', 'بخش ۱ از QS101', NC('QS101'), 'q3'], ['کار با داده', 'بخش ۲ از QS101', NC('QS101'), 'q4'], ['ساختن ایجنت', 'بخش ۳ از QS101', NC('QS101'), 'q5'], ['آزمون QS101', 'نمره‌ی قبولی ۷۰ه، بعدش مدرک اول رو می‌گیری', NC('QS101'), 'q6'], ['شروع N8N101', 'بخش ۱: محیط، تریگر و کلیدها', NC('N8N101'), 'q7'], ['داده توی N8N101', 'بخش ۲: تبدیل داده', NC('N8N101'), 'q8'], ['آزمون N8N101', 'نمره‌ی قبولی ۷۰ه', NC('N8N101'), 'q9']] },
         { id: 'py-1', t: 'تمرین‌های هفته‌ی ۰ تا ۳ پایتون', s: 'پایتون، هفته ۰ تا ۳', d: 'تهش می‌تونی یه برنامه‌ی کوچیک رو بخونی و بنویسی.',
           go: [['هفته‌ی ۰', 'ویدیو و تمرین تابع‌ها', PW(0)], ['هفته‌ی ۱', 'شرط‌ها', PW(1)], ['هفته‌ی ۲', 'حلقه‌ها', PW(2)], ['هفته‌ی ۳', 'خطاها', PW(3)]] },
         { id: 'explain', t: 'یه صفحه توضیح با زبان خودم: مدل، پرامپت، API، ایجنت و MCP چین و چطور به هم وصل می‌شن', s: 'یه صفحه توضیح', d: 'مدل، پرامپت، API، ایجنت و MCP رو با زبان خودت بنویس و بگو چطور به هم وصل می‌شن.',

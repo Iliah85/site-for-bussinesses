@@ -121,3 +121,11 @@ input:not([type=checkbox]),select,textarea{width:100%;border:.2rem solid #c5c0dd
 .pal div{white-space:nowrap;font-size:1.45rem}
 .drop{display:flex;flex-direction:column;align-items:center;gap:.6rem;width:min(72rem,90%);margin:1.6rem auto;padding:2.4rem;border:3px dashed #3a45d6;border-radius:2rem;background:#fff;color:#3a45d6;cursor:pointer}
 .drop b{font-size:2.6rem}.drop span{font-size:1.7rem}.dropping .drop,.drop:hover{background:#e9eaff}
+
+.chip{cursor:pointer}.chip:hover rect{filter:brightness(.95)}
+.land.up{padding-bottom:16rem}
+.sbar{position:fixed;bottom:2.6rem;left:50%;transform:translateX(-50%);width:min(104rem,calc(100% - 11.2rem));background:var(--card);border-radius:2.8rem;box-shadow:0 .8rem 0 var(--drop),0 0 0 .3rem var(--bg);padding:2rem 2.6rem;z-index:3}
+.sbar .rw{display:flex;align-items:center;gap:1.6rem}.sbar .nm{flex:1;min-width:0}.sbar .nm b{display:block;font-size:2.4rem;font-weight:850;line-height:1.5}.sbar .nm span{display:block;font-size:1.6rem;line-height:1.6;color:var(--ink-3)}
+.sbar strong{font-size:3.4rem;font-weight:800;direction:ltr;color:var(--blue)}.sbar .btn{height:5.6rem;flex:none;text-decoration:none}.sbar .pri{font-size:2.1rem;padding:0 3.4rem}.sbar .pri svg{fill:currentColor}.sbar .nt{height:14rem;margin:0 0 1.6rem}.sbar .ib.has{color:var(--hot-2)}
+body:has(.sbar) #toast{bottom:14.5rem}
+.clk{border:0;background:none;padding:.4rem 1rem;border-radius:1.2rem}.clk:hover{background:var(--well)}
