@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "همو استودیو",
+  "short_name": "همو استودیو",
+  "description": "پلنر کار استودیو: هدف‌ها، هفته، ایده‌ها و دستیار",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "fa",
+  "dir": "rtl",
+  "background_color": "#e9e9fb",
+  "theme_color": "#e9e9fb",
+  "icons": [
+    { "src": "icons/h-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/h-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/h-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

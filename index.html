@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>همو استودیو</title>
+<meta name="claude:search" content="پلنر کار همو استودیو: هدف‌ها، قدم‌ها با تایمر، هفته با سهم‌بندی ۶۰/۳۰/۱۰، ایده‌ها و دستیار. Weekly work planner, goals and time tracker.">
+<meta name="description" content="پلنر کار استودیو: هدف‌ها، هفته، ایده‌ها و دستیار">
+<meta name="theme-color" content="#e9e9fb">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/h-192.png">
+<link rel="apple-touch-icon" href="icons/h-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+<header class="mast">
+  <h1>همو استودیو</h1>
+  <nav aria-label="بخش‌ها" id="nav"></nav>
+  <div class="tools" id="tools"></div>
+</header>
+<main id="main" tabindex="-1"></main>
+</div>
+<dialog id="dlg" aria-labelledby="dlgT"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file" accept="application/json,.json" hidden>
+<script src="path.js"></script>
+<script src="board.js"></script>
+<script src="workers.js"></script>
+<script src="cloud.js"></script>
+<script src="link.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
